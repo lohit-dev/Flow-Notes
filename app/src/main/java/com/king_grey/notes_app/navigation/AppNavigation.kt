@@ -10,11 +10,11 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -435,20 +435,31 @@ fun AppNavigation(
                 NavDisplay(
                     backStack = backStack,
                     onBack = { popBack() },
-                    // Tabs cross-fade with a small scale; going deeper slides in from the right
-                    // and back slides out again, all on springs (see FlowMotion).
+                    // One feel everywhere, the one the tabs have: the new screen fades in while
+                    // growing from 96%, the old one fades out. Going back plays it the other way
+                    // round, and the gesture drives the same motion (see FlowMotion).
                     transitionSpec = {
-                        if (backStack.lastOrNull()?.let { top -> topLevelDestinations.any { it.route == top } } == true) {
-                            (fadeIn(FlowMotion.effects()) + scaleIn(FlowMotion.spatial(), initialScale = 0.96f)) togetherWith
-                                fadeOut(FlowMotion.effects())
-                        } else {
-                            (slideInHorizontally(FlowMotion.spatial()) { it / 4 } + fadeIn(FlowMotion.effects())) togetherWith
-                                (slideOutHorizontally(FlowMotion.spatial()) { -it / 6 } + fadeOut(FlowMotion.effects()))
-                        }
+                        (fadeIn(FlowMotion.effects()) + scaleIn(FlowMotion.spatial(), initialScale = 0.96f)) togetherWith
+                            fadeOut(FlowMotion.effects())
                     },
                     popTransitionSpec = {
-                        (slideInHorizontally(FlowMotion.spatial()) { -it / 6 } + fadeIn(FlowMotion.effects())) togetherWith
-                            (slideOutHorizontally(FlowMotion.spatial()) { it / 4 } + fadeOut(FlowMotion.effects()))
+                        // The screen being left stays on top while the one under it fades in.
+                        ContentTransform(
+                            targetContentEnter = fadeIn(FlowMotion.effects()),
+                            initialContentExit = fadeOut(FlowMotion.effects()) +
+                                    scaleOut(FlowMotion.spatial(), targetScale = 0.96f),
+                            targetContentZIndex = -1f,
+                        )
+                    },
+                    // Without this the library's own predictive-back animation plays (the screen
+                    // shrinks to a card and both screens show through each other).
+                    predictivePopTransitionSpec = { _ ->
+                        ContentTransform(
+                            targetContentEnter = fadeIn(FlowMotion.back()),
+                            initialContentExit = fadeOut(FlowMotion.back()) +
+                                    scaleOut(FlowMotion.back(), targetScale = 0.92f),
+                            targetContentZIndex = -1f,
+                        )
                     },
                     entryProvider = { key ->
                         when (key) {

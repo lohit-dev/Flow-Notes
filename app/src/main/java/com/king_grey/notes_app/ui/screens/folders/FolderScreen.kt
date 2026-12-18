@@ -527,7 +527,7 @@ private fun FolderRow(
     ) { RowName(name) }
 }
 
-/** .li.ed.lk: All notes in edit mode. 60% opacity, a lock, lead aligned with the other rows. */
+/** .li.ed.lk: All notes in edit mode. 60% opacity and a lock; it stays exactly where it was. */
 @Composable
 private fun LockedRow(count: Int?, shapes: ListItemShapes, modifier: Modifier = Modifier) {
     ListItem(
@@ -543,8 +543,8 @@ private fun LockedRow(count: Int?, shapes: ListItemShapes, modifier: Modifier = 
             )
         },
         colors = rowColors(),
-        // 52dp = 12 padding + 28 minus button + 12 gap, so the tile lines up with editable rows
-        contentPadding = PaddingValues(start = 52.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+        // Same padding as the normal row: it has no minus button, so nothing should shift.
+        contentPadding = RowPadding,
     ) { RowName("All notes") }
 }
 

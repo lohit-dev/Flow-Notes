@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -77,6 +78,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -130,6 +132,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.king_grey.notes_app.ui.screens.folders.BackButton
@@ -270,6 +273,29 @@ fun NoteEditorScreen(
 
     fun focus(id: Long, cursor: Int) {
         focusTarget = FocusTarget(id, cursor)
+    }
+
+    /** A tap on the empty page: cursor at the end of the last text, or a new paragraph below a photo. */
+    fun focusEnd() {
+        val last = currentBlocks.lastOrNull()
+        val text = last?.textOrNull()
+        if (last != null && text != null) {
+            focus(last.id, text.length)
+        } else {
+            val spare = NoteBlock.Text(currentBlocks.nextId())
+            update(currentBlocks + spare)
+            focus(spare.id, 0)
+        }
+    }
+
+    // Where the content ends, in pixels, once the last block is on screen. Under it there is only
+    // empty page, and that is what a tap should type into.
+    val contentEnd by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()
+            if (last != null && last.index == info.totalItemsCount - 1) last.offset + last.size else null
+        }
     }
 
     /** Insert after the active block (or at the end), and keep an empty paragraph below to type in. */
@@ -637,6 +663,18 @@ fun NoteEditorScreen(
                         ) { DrawingBlock(block) }
                     }
                 }
+            }
+            contentEnd?.let { top ->
+                Box(
+                    Modifier
+                        .offset { IntOffset(0, top) }
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { focusEnd() },
+                        ),
+                )
             }
         }
 

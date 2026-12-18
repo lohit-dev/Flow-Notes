@@ -31,6 +31,9 @@ object FlowMotion {
     /** Fades and colour changes. */
     fun <T> effects(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 1600f)
 
+    /** The back gesture: follows the finger with no overshoot, so it can be dragged and let go. */
+    fun <T> back(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 700f)
+
     /** Playful pop for things that appear: the FAB, a check mark. */
     fun <T> bouncy(): FiniteAnimationSpec<T> =
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
