@@ -14,7 +14,6 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -435,9 +434,10 @@ fun AppNavigation(
                 NavDisplay(
                     backStack = backStack,
                     onBack = { popBack() },
-                    // One feel everywhere, the one the tabs have: the new screen fades in while
-                    // growing from 96%, the old one fades out. Going back plays it the other way
-                    // round, and the gesture drives the same motion (see FlowMotion).
+                    // Opening a screen has the feel the tabs have: the new screen fades in while
+                    // growing from 96%, the old one fades out. Going back is a plain cross-fade at
+                    // full size, so the screen you are leaving stays put and the one under it shows
+                    // through as you swipe (see FlowMotion).
                     transitionSpec = {
                         (fadeIn(FlowMotion.effects()) + scaleIn(FlowMotion.spatial(), initialScale = 0.96f)) togetherWith
                             fadeOut(FlowMotion.effects())
@@ -446,18 +446,16 @@ fun AppNavigation(
                         // The screen being left stays on top while the one under it fades in.
                         ContentTransform(
                             targetContentEnter = fadeIn(FlowMotion.effects()),
-                            initialContentExit = fadeOut(FlowMotion.effects()) +
-                                    scaleOut(FlowMotion.spatial(), targetScale = 0.96f),
+                            initialContentExit = fadeOut(FlowMotion.effects()),
                             targetContentZIndex = -1f,
                         )
                     },
-                    // Without this the library's own predictive-back animation plays (the screen
-                    // shrinks to a card and both screens show through each other).
+                    // The back swipe: same cross-fade, driven by the finger. Without this the
+                    // library's own animation plays (the screen shrinks into a card).
                     predictivePopTransitionSpec = { _ ->
                         ContentTransform(
                             targetContentEnter = fadeIn(FlowMotion.back()),
-                            initialContentExit = fadeOut(FlowMotion.back()) +
-                                    scaleOut(FlowMotion.back(), targetScale = 0.92f),
+                            initialContentExit = fadeOut(FlowMotion.back()),
                             targetContentZIndex = -1f,
                         )
                     },
