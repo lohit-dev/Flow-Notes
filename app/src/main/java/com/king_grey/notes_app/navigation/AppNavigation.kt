@@ -18,6 +18,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -27,6 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -114,7 +120,11 @@ fun AppNavigation(
 ) {
     val backStack = remember { mutableStateListOf<AppDestination>(AppDestination.Notes) }
     val currentDestination = backStack.lastOrNull() ?: AppDestination.Notes
-    val showBottomBar = topLevelDestinations.any { it.route == currentDestination }
+    val isTopLevel = topLevelDestinations.any { it.route == currentDestination }
+    // Medium and up (tablets, an unfolded foldable): a side rail instead of the bottom bar.
+    val isWide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
+    val showBottomBar = isTopLevel && !isWide
+    val showRail = isTopLevel && isWide
     val layoutDirection = LocalLayoutDirection.current
     val context = LocalContext.current
 
@@ -431,307 +441,371 @@ fun AppNavigation(
                     }
                 },
             ) { innerPadding ->
-                NavDisplay(
-                    backStack = backStack,
-                    onBack = { popBack() },
-                    // Opening a screen has the feel the tabs have: the new screen fades in while
-                    // growing from 96%, the old one fades out. Going back is a plain cross-fade at
-                    // full size, so the screen you are leaving stays put and the one under it shows
-                    // through as you swipe (see FlowMotion).
-                    transitionSpec = {
-                        (fadeIn(FlowMotion.effects()) + scaleIn(FlowMotion.spatial(), initialScale = 0.96f)) togetherWith
-                            fadeOut(FlowMotion.effects())
-                    },
-                    popTransitionSpec = {
-                        // The screen being left stays on top while the one under it fades in.
-                        ContentTransform(
-                            targetContentEnter = fadeIn(FlowMotion.effects()),
-                            initialContentExit = fadeOut(FlowMotion.effects()),
-                            targetContentZIndex = -1f,
+                Row(Modifier.fillMaxSize()) {
+                    if (showRail) {
+                        FlowNavigationRail(
+                            current = currentDestination,
+                            dimmed = fabMenuOpen && currentDestination == AppDestination.Notes,
+                            onSelect = { destination ->
+                                backStack.clear()
+                                backStack.add(destination)
+                            },
                         )
-                    },
-                    // The back swipe: same cross-fade, driven by the finger. Without this the
-                    // library's own animation plays (the screen shrinks into a card).
-                    predictivePopTransitionSpec = { _ ->
-                        ContentTransform(
-                            targetContentEnter = fadeIn(FlowMotion.back()),
-                            initialContentExit = fadeOut(FlowMotion.back()),
-                            targetContentZIndex = -1f,
-                        )
-                    },
-                    entryProvider = { key ->
-                        when (key) {
-                            AppDestination.Notes -> NavEntry(key) {
-                                NotesScreen(
-                                    state = notesUi(),
-                                    onOpenNote = { note -> openNote(note.id) },
-                                    onNewNote = { startNewNote() },
-                                    onNewChecklist = { startNewNote(forceChecklist = true) },
-                                    onNewFolder = { name -> viewModel.createFolder(name) },
-                                    onOpenSearch = {
-                                        searchQuery = ""
-                                        searchFolderId = null
-                                        backStack.add(AppDestination.Search)
-                                    },
-                                    onFolderFilter = { selectedFolder = it },
-                                    onViewModeChange = { viewMode = it },
-                                    onSortSave = { sort, order -> viewModel.setSort(sort, order) },
-                                    onOpenDeleted = { backStack.add(AppDestination.RecentlyDeleted) },
-                                    onTogglePin = { ids, pin -> viewModel.setPinned(ids, pin) },
-                                    onMoveNotes = { ids, folderId -> viewModel.moveNotes(ids, folderId) },
-                                    onCreateFolderAndMove = { ids, name ->
-                                        viewModel.createFolderAndMove(ids, name)
-                                    },
-                                    onShareNotes = { ids ->
-                                        share(shareTextOf(allNotes().filter { it.id in ids }))
-                                    },
-                                    onDeleteNotes = { ids -> viewModel.trash(ids) },
-                                    onUndoDelete = { ids -> viewModel.restore(ids) },
-                                    onSelectionModeChange = { _ -> },
-                                    onFabOpenChange = { fabMenuOpen = it },
-                                )
-
-                            }
-
-                            AppDestination.Search -> NavEntry(key) {
-                                val query = searchQuery.trim()
-                                val results = if (query.isEmpty()) {
-                                    emptyList()
-                                } else {
-                                    liveNotes()
-                                        .filter { note ->
-                                            (searchFolderId == null || note.folderId == searchFolderId) &&
-                                                    noteToPlainText(note.title, note.blocks)
-                                                        .contains(query, ignoreCase = true)
-                                        }
-                                        .sortedByDescending { it.editedAt }
-                                        .map { it.toNoteItem(folders()) }
-                                }
-                                SearchScreen(
-                                    state = SearchUiState(
-                                        folders = folders(),
-                                        selectedFolderId = searchFolderId,
-                                        recent = recentSearches,
-                                        results = results,
-                                    ),
-                                    initialQuery = searchQuery,
-                                    onBack = { popBack() },
-                                    onQueryChange = { searchQuery = it },
-                                    onFolderFilter = { searchFolderId = it },
-                                    onSubmit = { submitted -> viewModel.addRecentSearch(submitted) },
-                                    onOpenNote = { note -> openNote(note.id) },
-                                    onClearRecent = { viewModel.clearRecentSearches() },
-                                )
-
-                            }
-
-                            is AppDestination.NoteEditor -> NavEntry(key) {
-                                NoteEditorScreen(
-                                    state = editorState.copy(folders = folders()),
-                                    onBack = { popBack() },
-                                    onTitleChange = { commitEditor(editorState.copy(title = it)) },
-                                    onBlocksChange = { commitEditor(editorState.copy(blocks = it)) },
-                                    onTogglePin = {
-                                        commitEditor(editorState.copy(pinned = !editorState.pinned))
-                                    },
-                                    onMoveToFolder = { folderId ->
-                                        commitEditor(editorState.copy(folderId = folderId))
-                                    },
-                                    onCreateFolderAndMove = { name ->
-                                        viewModel.createFolder(name) { id ->
-                                            commitEditor(editorState.copy(folderId = id))
-                                        }
-                                    },
-                                    onDelete = {
-                                        viewModel.trash(listOf(editorState.noteId))
-                                        popBack()
-                                    },
-                                    onAttach = { kind ->
-                                        when (kind) {
-                                            AttachKind.Photos -> photoPicker.launch("image/*")
-                                            AttachKind.Files -> filePicker.launch(arrayOf("*/*"))
-                                            AttachKind.Camera,
-                                            AttachKind.ScanDocument -> cameraCapture.launch(null)
-
-                                            AttachKind.VoiceMemo -> runCatching {
-                                                voiceRecorder.launch(
-                                                    Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION),
-                                                )
-                                            }
-                                        }
-                                    },
-                                )
-
-                            }
-
-                            AppDestination.Folders -> NavEntry(key) {
-                                FoldersScreen(
-                                    state = foldersUi(),
-                                    onOpenAllNotes = {
-                                        selectedFolder = null
-                                        backStack.clear()
-                                        backStack.add(AppDestination.Notes)
-                                    },
-                                    onOpenFolder = { folder ->
-                                        backStack.add(AppDestination.FolderDetails(folder.id))
-                                    },
-                                    onOpenDeleted = { backStack.add(AppDestination.RecentlyDeleted) },
-                                    onCreateFolder = { name -> viewModel.createFolder(name) },
-                                    onRenameFolder = { id, name -> viewModel.renameFolder(id, name) },
-                                    onDeleteFolder = { id, deleteNotes ->
-                                        deleteFolder(
-                                            id,
-                                            deleteNotes
-                                        )
-                                    },
-                                    onMoveFolder = { fromId, toId ->
-                                        val list = folders().map { it.id }.toMutableList()
-                                        val fromIdx = list.indexOf(fromId)
-                                        val toIdx = list.indexOf(toId)
-                                        if (fromIdx != -1 && toIdx != -1) {
-                                            list.add(toIdx, list.removeAt(fromIdx))
-                                            dragOrder = list
-                                        }
-                                    },
-                                    onReorderFinished = {
-                                        dragOrder?.let { viewModel.reorderFolders(it) }
-                                    },
-                                )
-
-                            }
-
-                            is AppDestination.FolderDetails -> {
-                                val folderId = key.folderId
-                                NavEntry(key) {
-                                    val all = folders()
-                                    val folder = all.firstOrNull { it.id == folderId }
-                                        ?: FolderItem(folderId, "Folder", FolderColor.Violet, 0)
-                                    val folderNotes = sortNotes(
-                                        liveNotes().filter { it.folderId == folderId },
-                                        settings().sort,
-                                        settings().sortOrder,
-                                    ).map { it.toFolderNote() }
-                                    if (showFolderSort) {
-                                        SortSheet(
-                                            sort = settings().sort,
-                                            order = settings().sortOrder,
-                                            onSave = { sort, order -> viewModel.setSort(sort, order) },
-                                            onDismiss = { showFolderSort = false },
-                                        )
-                                    }
-                                    FolderDetailScreen(
-                                        state = FolderDetailUiState(
-                                            folder = folder,
-                                            notes = folderNotes,
-                                            otherFolderNames = all
-                                                .filter { it.id != folderId }
-                                                .map { it.name },
-                                        ),
-                                        onBack = { popBack() },
+                    }
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { popBack() },
+                        // Opening a screen has the feel the tabs have: the new screen fades in while
+                        // growing from 96%, the old one fades out. Going back is a plain cross-fade at
+                        // full size, so the screen you are leaving stays put and the one under it shows
+                        // through as you swipe (see FlowMotion).
+                        transitionSpec = {
+                            (fadeIn(FlowMotion.effects()) + scaleIn(FlowMotion.spatial(), initialScale = 0.96f)) togetherWith
+                                fadeOut(FlowMotion.effects())
+                        },
+                        popTransitionSpec = {
+                            // The screen being left stays on top while the one under it fades in.
+                            ContentTransform(
+                                targetContentEnter = fadeIn(FlowMotion.effects()),
+                                initialContentExit = fadeOut(FlowMotion.effects()),
+                                targetContentZIndex = -1f,
+                            )
+                        },
+                        // The back swipe: same cross-fade, driven by the finger. Without this the
+                        // library's own animation plays (the screen shrinks into a card).
+                        predictivePopTransitionSpec = { _ ->
+                            ContentTransform(
+                                targetContentEnter = fadeIn(FlowMotion.back()),
+                                initialContentExit = fadeOut(FlowMotion.back()),
+                                targetContentZIndex = -1f,
+                            )
+                        },
+                        entryProvider = { key ->
+                            when (key) {
+                                AppDestination.Notes -> NavEntry(key) {
+                                    NotesScreen(
+                                        state = notesUi(),
                                         onOpenNote = { note -> openNote(note.id) },
-                                        onNewNote = { startNewNote(folderId = folderId) },
-                                        onRename = { newName -> viewModel.renameFolder(folderId, newName) },
-                                        onColorChange = { newColor ->
-                                            viewModel.setFolderColor(folderId, newColor)
+                                        onNewNote = { startNewNote() },
+                                        onNewChecklist = { startNewNote(forceChecklist = true) },
+                                        onNewFolder = { name -> viewModel.createFolder(name) },
+                                        onOpenSearch = {
+                                            searchQuery = ""
+                                            searchFolderId = null
+                                            backStack.add(AppDestination.Search)
                                         },
-                                        onSortNotes = { showFolderSort = true },
-                                        onDeleteFolder = { deleteNotes ->
-                                            deleteFolder(folderId, deleteNotes)
-                                            popBack()
+                                        onFolderFilter = { selectedFolder = it },
+                                        onViewModeChange = { viewMode = it },
+                                        onSortSave = { sort, order -> viewModel.setSort(sort, order) },
+                                        onOpenDeleted = { backStack.add(AppDestination.RecentlyDeleted) },
+                                        onTogglePin = { ids, pin -> viewModel.setPinned(ids, pin) },
+                                        onMoveNotes = { ids, folderId -> viewModel.moveNotes(ids, folderId) },
+                                        onCreateFolderAndMove = { ids, name ->
+                                            viewModel.createFolderAndMove(ids, name)
                                         },
+                                        onShareNotes = { ids ->
+                                            share(shareTextOf(allNotes().filter { it.id in ids }))
+                                        },
+                                        onDeleteNotes = { ids -> viewModel.trash(ids) },
+                                        onUndoDelete = { ids -> viewModel.restore(ids) },
+                                        onSelectionModeChange = { _ -> },
+                                        onFabOpenChange = { fabMenuOpen = it },
                                     )
 
                                 }
-                            }
 
-                            AppDestination.RecentlyDeleted -> NavEntry(key) {
-                                RecentlyDeletedScreen(
-                                    state = RecentlyDeletedUiState(
-                                        notes = trashedNotes().map { it.toDeletedNote() },
-                                    ),
-                                    onBack = { popBack() },
-                                    onOpenNote = { note -> backStack.add(AppDestination.DeletedNotePreview(note.id)) },
-                                    onRestore = { ids -> viewModel.restore(ids) },
-                                    onDeleteForever = { ids -> viewModel.deleteForever(ids) },
-                                )
-
-                            }
-
-                            is AppDestination.DeletedNotePreview -> NavEntry(key) {
-                                val note = trashedNotes().firstOrNull { it.id == key.noteId }
-                                if (note == null) {
-                                    // Restored or deleted from here: nothing left to show.
-                                    LaunchedEffect(Unit) { popBack() }
-                                } else {
-                                    DeletedNoteScreen(
-                                        note = note.toDeletedNote(),
+                                AppDestination.Search -> NavEntry(key) {
+                                    val query = searchQuery.trim()
+                                    val results = if (query.isEmpty()) {
+                                        emptyList()
+                                    } else {
+                                        liveNotes()
+                                            .filter { note ->
+                                                (searchFolderId == null || note.folderId == searchFolderId) &&
+                                                        noteToPlainText(note.title, note.blocks)
+                                                            .contains(query, ignoreCase = true)
+                                            }
+                                            .sortedByDescending { it.editedAt }
+                                            .map { it.toNoteItem(folders()) }
+                                    }
+                                    SearchScreen(
+                                        state = SearchUiState(
+                                            folders = folders(),
+                                            selectedFolderId = searchFolderId,
+                                            recent = recentSearches,
+                                            results = results,
+                                        ),
+                                        initialQuery = searchQuery,
                                         onBack = { popBack() },
-                                        onRestore = {
-                                            viewModel.restore(listOf(note.id))
+                                        onQueryChange = { searchQuery = it },
+                                        onFolderFilter = { searchFolderId = it },
+                                        onSubmit = { submitted -> viewModel.addRecentSearch(submitted) },
+                                        onOpenNote = { note -> openNote(note.id) },
+                                        onClearRecent = { viewModel.clearRecentSearches() },
+                                    )
+
+                                }
+
+                                is AppDestination.NoteEditor -> NavEntry(key) {
+                                    NoteEditorScreen(
+                                        state = editorState.copy(folders = folders()),
+                                        onBack = { popBack() },
+                                        onTitleChange = { commitEditor(editorState.copy(title = it)) },
+                                        onBlocksChange = { commitEditor(editorState.copy(blocks = it)) },
+                                        onTogglePin = {
+                                            commitEditor(editorState.copy(pinned = !editorState.pinned))
+                                        },
+                                        onMoveToFolder = { folderId ->
+                                            commitEditor(editorState.copy(folderId = folderId))
+                                        },
+                                        onCreateFolderAndMove = { name ->
+                                            viewModel.createFolder(name) { id ->
+                                                commitEditor(editorState.copy(folderId = id))
+                                            }
+                                        },
+                                        onDelete = {
+                                            viewModel.trash(listOf(editorState.noteId))
                                             popBack()
                                         },
-                                        onDeleteForever = {
-                                            viewModel.deleteForever(listOf(note.id))
-                                            popBack()
+                                        onAttach = { kind ->
+                                            when (kind) {
+                                                AttachKind.Photos -> photoPicker.launch("image/*")
+                                                AttachKind.Files -> filePicker.launch(arrayOf("*/*"))
+                                                AttachKind.Camera,
+                                                AttachKind.ScanDocument -> cameraCapture.launch(null)
+
+                                                AttachKind.VoiceMemo -> runCatching {
+                                                    voiceRecorder.launch(
+                                                        Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION),
+                                                    )
+                                                }
+                                            }
                                         },
                                     )
-                                }
-                            }
 
-                            AppDestination.Settings -> NavEntry(key) {
-                                SettingsScreen(
-                                    state = settings(),
-                                    onAppearanceChange = { viewModel.setAppearance(it) },
-                                    onAccentChange = { viewModel.setAccent(it) },
-                                    onDynamicColorChange = { viewModel.setDynamicColor(it) },
-                                    onTextSizeChange = { viewModel.setTextSize(it) },
-                                    onOpenSheet = { openSheet = it },
-                                    onCloseSheet = { openSheet = SettingsSheet.None },
-                                    onSortSave = { sort, order ->
-                                        viewModel.setSort(sort, order)
-                                        openSheet = SettingsSheet.None
-                                    },
-                                    onStartWithSave = { start ->
-                                        viewModel.setNewNoteStart(start)
-                                        openSheet = SettingsSheet.None
-                                    },
-                                    onShowPreviewsChange = { viewModel.setShowPreviews(it) },
-                                    onOpenPrivacy = { backStack.add(AppDestination.PrivacyPolicy) },
-                                    onRateApp = {
-                                        val marketIntent = Intent(
-                                            Intent.ACTION_VIEW,
-                                            Uri.parse("market://details?id=${context.packageName}"),
-                                        )
-                                        try {
-                                            context.startActivity(marketIntent)
-                                        } catch (_: ActivityNotFoundException) {
-                                            context.startActivity(
-                                                Intent(
-                                                    Intent.ACTION_VIEW,
-                                                    "https://play.google.com/store/apps/details?id=${context.packageName}".toUri(),
-                                                ),
+                                }
+
+                                AppDestination.Folders -> NavEntry(key) {
+                                    FoldersScreen(
+                                        state = foldersUi(),
+                                        onOpenAllNotes = {
+                                            selectedFolder = null
+                                            backStack.clear()
+                                            backStack.add(AppDestination.Notes)
+                                        },
+                                        onOpenFolder = { folder ->
+                                            backStack.add(AppDestination.FolderDetails(folder.id))
+                                        },
+                                        onOpenDeleted = { backStack.add(AppDestination.RecentlyDeleted) },
+                                        onCreateFolder = { name -> viewModel.createFolder(name) },
+                                        onRenameFolder = { id, name -> viewModel.renameFolder(id, name) },
+                                        onDeleteFolder = { id, deleteNotes ->
+                                            deleteFolder(
+                                                id,
+                                                deleteNotes
+                                            )
+                                        },
+                                        onMoveFolder = { fromId, toId ->
+                                            val list = folders().map { it.id }.toMutableList()
+                                            val fromIdx = list.indexOf(fromId)
+                                            val toIdx = list.indexOf(toId)
+                                            if (fromIdx != -1 && toIdx != -1) {
+                                                list.add(toIdx, list.removeAt(fromIdx))
+                                                dragOrder = list
+                                            }
+                                        },
+                                        onReorderFinished = {
+                                            dragOrder?.let { viewModel.reorderFolders(it) }
+                                        },
+                                    )
+
+                                }
+
+                                is AppDestination.FolderDetails -> {
+                                    val folderId = key.folderId
+                                    NavEntry(key) {
+                                        val all = folders()
+                                        val folder = all.firstOrNull { it.id == folderId }
+                                            ?: FolderItem(folderId, "Folder", FolderColor.Violet, 0)
+                                        val folderNotes = sortNotes(
+                                            liveNotes().filter { it.folderId == folderId },
+                                            settings().sort,
+                                            settings().sortOrder,
+                                        ).map { it.toFolderNote() }
+                                        if (showFolderSort) {
+                                            SortSheet(
+                                                sort = settings().sort,
+                                                order = settings().sortOrder,
+                                                onSave = { sort, order -> viewModel.setSort(sort, order) },
+                                                onDismiss = { showFolderSort = false },
                                             )
                                         }
-                                    },
-                                )
+                                        FolderDetailScreen(
+                                            state = FolderDetailUiState(
+                                                folder = folder,
+                                                notes = folderNotes,
+                                                otherFolderNames = all
+                                                    .filter { it.id != folderId }
+                                                    .map { it.name },
+                                            ),
+                                            onBack = { popBack() },
+                                            onOpenNote = { note -> openNote(note.id) },
+                                            onNewNote = { startNewNote(folderId = folderId) },
+                                            onRename = { newName -> viewModel.renameFolder(folderId, newName) },
+                                            onColorChange = { newColor ->
+                                                viewModel.setFolderColor(folderId, newColor)
+                                            },
+                                            onSortNotes = { showFolderSort = true },
+                                            onDeleteFolder = { deleteNotes ->
+                                                deleteFolder(folderId, deleteNotes)
+                                                popBack()
+                                            },
+                                        )
 
-                            }
+                                    }
+                                }
 
-                            AppDestination.PrivacyPolicy -> NavEntry(key) {
-                                PrivacyPolicyScreen(onBack = { popBack() })
+                                AppDestination.RecentlyDeleted -> NavEntry(key) {
+                                    RecentlyDeletedScreen(
+                                        state = RecentlyDeletedUiState(
+                                            notes = trashedNotes().map { it.toDeletedNote() },
+                                        ),
+                                        onBack = { popBack() },
+                                        onOpenNote = { note -> backStack.add(AppDestination.DeletedNotePreview(note.id)) },
+                                        onRestore = { ids -> viewModel.restore(ids) },
+                                        onDeleteForever = { ids -> viewModel.deleteForever(ids) },
+                                    )
+
+                                }
+
+                                is AppDestination.DeletedNotePreview -> NavEntry(key) {
+                                    val note = trashedNotes().firstOrNull { it.id == key.noteId }
+                                    if (note == null) {
+                                        // Restored or deleted from here: nothing left to show.
+                                        LaunchedEffect(Unit) { popBack() }
+                                    } else {
+                                        DeletedNoteScreen(
+                                            note = note.toDeletedNote(),
+                                            onBack = { popBack() },
+                                            onRestore = {
+                                                viewModel.restore(listOf(note.id))
+                                                popBack()
+                                            },
+                                            onDeleteForever = {
+                                                viewModel.deleteForever(listOf(note.id))
+                                                popBack()
+                                            },
+                                        )
+                                    }
+                                }
+
+                                AppDestination.Settings -> NavEntry(key) {
+                                    SettingsScreen(
+                                        state = settings(),
+                                        onAppearanceChange = { viewModel.setAppearance(it) },
+                                        onAccentChange = { viewModel.setAccent(it) },
+                                        onDynamicColorChange = { viewModel.setDynamicColor(it) },
+                                        onTextSizeChange = { viewModel.setTextSize(it) },
+                                        onOpenSheet = { openSheet = it },
+                                        onCloseSheet = { openSheet = SettingsSheet.None },
+                                        onSortSave = { sort, order ->
+                                            viewModel.setSort(sort, order)
+                                            openSheet = SettingsSheet.None
+                                        },
+                                        onStartWithSave = { start ->
+                                            viewModel.setNewNoteStart(start)
+                                            openSheet = SettingsSheet.None
+                                        },
+                                        onShowPreviewsChange = { viewModel.setShowPreviews(it) },
+                                        onOpenPrivacy = { backStack.add(AppDestination.PrivacyPolicy) },
+                                        onRateApp = {
+                                            val marketIntent = Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("market://details?id=${context.packageName}"),
+                                            )
+                                            try {
+                                                context.startActivity(marketIntent)
+                                            } catch (_: ActivityNotFoundException) {
+                                                context.startActivity(
+                                                    Intent(
+                                                        Intent.ACTION_VIEW,
+                                                        "https://play.google.com/store/apps/details?id=${context.packageName}".toUri(),
+                                                    ),
+                                                )
+                                            }
+                                        },
+                                    )
+
+                                }
+
+                                AppDestination.PrivacyPolicy -> NavEntry(key) {
+                                    PrivacyPolicyScreen(onBack = { popBack() })
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.padding(
-                        start = innerPadding.calculateStartPadding(layoutDirection),
-                        end = innerPadding.calculateEndPadding(layoutDirection),
-                        top = 0.dp,
-                        bottom = innerPadding.calculateBottomPadding(),
-                    ),
-                )
+                        },
+                        modifier = Modifier.weight(1f).padding(
+                            // The rail already sits inside the start inset.
+                            start = if (showRail) 0.dp else innerPadding.calculateStartPadding(layoutDirection),
+                            end = innerPadding.calculateEndPadding(layoutDirection),
+                            top = 0.dp,
+                            bottom = innerPadding.calculateBottomPadding(),
+                        ),
+                    )
+                }
             }
             overlay()
             }
+        }
+    }
+}
+
+/** Windows at least this wide (dp) get the side rail. 600 is where Material starts "medium". */
+private const val WIDE_SCREEN_DP = 600
+
+/** The bottom bar's twin for wide windows: same items, same colours, same 40% dim under the FAB menu. */
+@Composable
+private fun FlowNavigationRail(
+    current: AppDestination,
+    dimmed: Boolean,
+    onSelect: (AppDestination) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box {
+        NavigationRail(
+            containerColor = colors.background,
+        ) {
+            Spacer(Modifier.weight(1f))
+            topLevelDestinations.forEach { destination ->
+                NavigationRailItem(
+                    selected = current == destination.route,
+                    onClick = { if (current != destination.route) onSelect(destination.route) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(destination.iconRes),
+                            contentDescription = destination.label,
+                        )
+                    },
+                    label = {
+                        Text(destination.label, style = screenType(12f, FontWeight.Medium, 16f, 0.5f))
+                    },
+                    alwaysShowLabel = true,
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = colors.onPrimaryContainer,
+                        selectedTextColor = colors.onSurface,
+                        indicatorColor = colors.primaryContainer,
+                        unselectedIconColor = colors.onSurfaceVariant,
+                        unselectedTextColor = colors.onSurfaceVariant,
+                    ),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+        }
+        if (dimmed) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(Color.Black.copy(alpha = 0.4f)),
+            )
         }
     }
 }

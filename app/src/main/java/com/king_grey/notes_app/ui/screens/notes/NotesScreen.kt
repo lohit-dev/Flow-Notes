@@ -93,6 +93,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -961,8 +962,10 @@ private fun NotesGrid(
     onOpen: (NoteItem) -> Unit,
     onLongPress: (NoteItem) -> Unit,
 ) {
+    // Two columns on a phone, one more for every ~200dp of extra width (tablet, unfolded foldable).
+    val columns = (LocalConfiguration.current.screenWidthDp / 200).coerceIn(2, 5)
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(2),
+        columns = StaggeredGridCells.Fixed(columns),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
