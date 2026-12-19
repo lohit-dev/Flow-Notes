@@ -525,10 +525,8 @@ fun AppNavigation(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val totalWidth = maxWidth
             val listPaneWidth = LIST_PANE_WIDTH.coerceAtMost(totalWidth * 0.45f)
-            // On foldables / medium screens (< 1200dp), the rail hides when detail pane is open
-            // and expands when detail pane closes. Predict the final closed list width (totalWidth - RAIL_WIDTH)
-            // so animateDpAsState has a stable target from frame 0 and doesn't shift mid-flight.
-            val closedListWidth = if (!threePane && isWide) (totalWidth - RAIL_WIDTH).coerceAtLeast(listPaneWidth) else totalWidth
+            // Use fixed window width (widthDp) minus rail width when on foldable to provide a 100% stable target from frame 0.
+            val closedListWidth = if (!threePane && isWide) (widthDp - 80).dp else totalWidth
             val listWidth by animateDpAsState(
                 targetValue = if (showDetail) listPaneWidth else closedListWidth,
                 animationSpec = FlowMotion.slowInSlowOut(),
@@ -916,7 +914,6 @@ private const val TWO_PANE_DP = 840
 private const val THREE_PANE_DP = 1200
 
 private val LIST_PANE_WIDTH = 320.dp
-private val RAIL_WIDTH = 80.dp
 
 /** Windows at least this wide (dp) get the side rail. 600 is where Material starts "medium". */
 private const val WIDE_SCREEN_DP = 600
