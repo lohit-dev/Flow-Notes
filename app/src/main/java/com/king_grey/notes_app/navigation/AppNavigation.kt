@@ -141,12 +141,10 @@ fun AppNavigation(
     val isWide = widthDp >= WIDE_SCREEN_DP
     // Wide enough for the notes list and an open note side by side.
     val twoPane = widthDp >= TWO_PANE_DP
-    // Wide enough to show 3 panes (Rail + List + Editor). Below 1200dp on foldables, opening the editor
-    // pane hides the rail so max 2 panes are visible, keeping the layout spacious and uncluttered.
-    val threePane = widthDp >= THREE_PANE_DP
     // Entry lambdas outlive the composition that made them, so they read this through the State.
     val twoPaneNow by rememberUpdatedState(twoPane)
     val showBottomBar = isTopLevel && !isWide
+    val showRail = isTopLevel && isWide
     val layoutDirection = LocalLayoutDirection.current
     val context = LocalContext.current
 
@@ -191,7 +189,6 @@ fun AppNavigation(
     var editorState by remember { mutableStateOf(NoteEditorUiState(noteId = 0L, isNew = true)) }
     // Two-pane only: whether the right pane shows editorState. Otherwise, the editor is a back stack entry.
     var paneOpen by remember { mutableStateOf(false) }
-    val showRail = isTopLevel && isWide && (!twoPane || !paneOpen || threePane)
     var searchQuery by remember { mutableStateOf("") }
     var searchFolderId by remember { mutableStateOf<Long?>(null) }
     var showFolderSort by remember { mutableStateOf(false) }
@@ -907,12 +904,6 @@ fun AppNavigation(
  * 840 is where Material starts "expanded".
  */
 private const val TWO_PANE_DP = 840
-
-/**
- * Windows at least this wide (dp) can fit 3 panes simultaneously (Rail + List + Editor).
- * Below 1200dp on foldables, opening the editor pane hides the rail so max 2 panes are visible.
- */
-private const val THREE_PANE_DP = 1200
 
 private val LIST_PANE_WIDTH = 320.dp
 
