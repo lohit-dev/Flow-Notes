@@ -7,14 +7,18 @@ plugins {
 
 android {
     namespace = "com.king_grey.notes_app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.king_grey.notes_app"
         minSdk = 28
         targetSdk = 37
-        versionCode = 12
-        versionName = "12.0"
+        versionCode = 13
+        versionName = "13.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,4 +75,8 @@ dependencies {
     // Splash screen
     implementation(libs.lottie.compose)
     implementation(libs.androidx.core.splashscreen)
+
+    // Google Play In-App Updates
+    implementation(libs.app.update)
+    implementation(libs.app.update.ktx)
 }
