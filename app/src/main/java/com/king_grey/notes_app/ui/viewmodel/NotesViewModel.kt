@@ -57,19 +57,19 @@ class NotesViewModel @Inject constructor(
 ) : ViewModel() {
 
     // null until the first value is read from disk, so the UI can wait instead of flashing defaults.
-    val notes: StateFlow<List<Note>?> = notesRepository.notes
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val folders: StateFlow<List<Folder>?> = foldersRepository.folders
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val settings: StateFlow<UserSettings?> = settingsRepository.settings
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val notes: StateFlow<List<Note>?> =
+        notesRepository.notes.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val folders: StateFlow<List<Folder>?> =
+        foldersRepository.folders.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val settings: StateFlow<UserSettings?> =
+        settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Editor saves run one at a time, in the order they were requested. */
     private val saveLock = Mutex()
 
     /** Recent searches, newest first. Kept on disk. */
-    val recentSearches: StateFlow<List<String>> = searchHistory.recent
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val recentSearches: StateFlow<List<String>> =
+        searchHistory.recent.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /**
      * The editor reports every keystroke. Writing each one to Room would re-read and re-decode all
@@ -77,8 +77,7 @@ class NotesViewModel @Inject constructor(
      * the latest one is written. [flushDraft] writes it at once (leaving the editor, app stopped).
      */
     private val drafts = MutableSharedFlow<NoteDraft>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
+        extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
     @Volatile
@@ -160,10 +159,7 @@ class NotesViewModel @Inject constructor(
 
     /** Copies a picked file into app storage. [onDone] gets the stored URI, or null if it could not be read. */
     fun importAttachment(
-        source: Uri,
-        displayName: String?,
-        mimeType: String?,
-        onDone: (String?) -> Unit
+        source: Uri, displayName: String?, mimeType: String?, onDone: (String?) -> Unit
     ) {
         viewModelScope.launch { onDone(attachments.import(source, displayName, mimeType)) }
     }

@@ -33,24 +33,19 @@ private data class PolicySection(val title: String, val body: String)
 private val PolicySections = listOf(
     PolicySection(
         "Your notes stay on your phone",
-        "Flow Notes keeps your notes, folders and settings on this device. There is no account " +
-                "and no sign in, and your notes are never uploaded to our servers.",
+        "Flow Notes keeps your notes, folders and settings on this device. There is no account " + "and no sign in, and your notes are never uploaded to our servers.",
     ),
     PolicySection(
         "No tracking",
-        "Flow Notes has no advertising, no analytics and no trackers. It does not collect " +
-                "personal information or share anything about you with anyone.",
+        "Flow Notes has no advertising, no analytics and no trackers. It does not collect " + "personal information or share anything about you with anyone.",
     ),
     PolicySection(
         "Backups",
-        "If Android backup is turned on for your phone, your notes may be included in your " +
-                "device backup. That backup is managed by your Google account, not by Flow Notes. " +
-                "Uninstalling the app removes everything it stored on the phone.",
+        "If Android backup is turned on for your phone, your notes may be included in your " + "device backup. That backup is managed by your Google account, not by Flow Notes. " + "Uninstalling the app removes everything it stored on the phone.",
     ),
     PolicySection(
         "Questions",
-        "If you have questions about this policy, contact the developer through the app's " +
-                "store listing.",
+        "If you have questions about this policy, contact the developer through the app's " + "store listing.",
     ),
 )
 

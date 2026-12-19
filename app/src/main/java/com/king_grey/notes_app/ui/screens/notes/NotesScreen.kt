@@ -275,10 +275,7 @@ fun NotesScreen(
         NotesSheet.Move -> MoveSheet(
             count = selected.size,
             folders = state.folders,
-            initialFolderId = allNotes
-                .filter { it.id in selected }
-                .map { it.folderId }
-                .distinct()
+            initialFolderId = allNotes.filter { it.id in selected }.map { it.folderId }.distinct()
                 .singleOrNull(),
             onCancel = {
                 sheet = NotesSheet.None
@@ -348,12 +345,10 @@ fun NotesScreen(
             AnimatedVisibility(
                 visible = !selecting && !(allNotes.isEmpty() && state.folders.isEmpty()),
                 enter = scaleIn(
-                    FlowMotion.bouncy(),
-                    initialScale = 0.3f
+                    FlowMotion.bouncy(), initialScale = 0.3f
                 ) + fadeIn(FlowMotion.effects()),
                 exit = scaleOut(
-                    FlowMotion.fastSpatial(),
-                    targetScale = 0.3f
+                    FlowMotion.fastSpatial(), targetScale = 0.3f
                 ) + fadeOut(FlowMotion.effects()),
             ) {
                 NewFabMenu(
@@ -513,9 +508,7 @@ private fun NotesHeader(
                 .clip(RoundedCornerShape(28.dp))
                 .background(colors.surfaceContainerHigh)
                 .clickable(
-                    onClickLabel = "Search notes",
-                    role = Role.Button,
-                    onClick = onOpenSearch
+                    onClickLabel = "Search notes", role = Role.Button, onClick = onOpenSearch
                 )
                 .padding(start = 18.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -604,9 +597,7 @@ internal fun NoteChip(label: String, selected: Boolean, onClick: () -> Unit) {
             Text(
                 text = label,
                 style = screenType(
-                    14f,
-                    if (selected) FontWeight.Bold else FontWeight.Medium,
-                    lineHeight = 20f
+                    14f, if (selected) FontWeight.Bold else FontWeight.Medium, lineHeight = 20f
                 ),
             )
         },
@@ -792,10 +783,7 @@ internal fun NoteRow(
             Column(Modifier.padding(top = 4.dp)) {
                 Text(
                     text = dateAndPreview(
-                        note.dateLabel,
-                        note.preview,
-                        colors.onSurface,
-                        highlight
+                        note.dateLabel, note.preview, colors.onSurface, highlight
                     ),
                     style = screenType(14f, FontWeight.Normal, lineHeight = 20f),
                     color = colors.onSurfaceVariant,
@@ -905,9 +893,11 @@ private fun SwipeNote(
                 onMove()
                 state.snapTo(SwipeToDismissBoxValue.Settled)
             }
+
             SwipeToDismissBoxValue.EndToStart -> {
                 onDelete()
             }
+
             SwipeToDismissBoxValue.Settled -> Unit
         }
     }
@@ -1042,8 +1032,7 @@ private fun NoteCard(
                 if (note.folderName != null && note.folderColor != null) {
                     Box(modifier = Modifier.weight(1f, fill = false)) {
                         FolderTag(
-                            note.folderName,
-                            note.folderColor
+                            note.folderName, note.folderColor
                         )
                     }
                 }
@@ -1124,15 +1113,12 @@ private fun NewFabMenu(
             onClick = { onOpenChange(false); onNewFolder() },
             icon = {
                 Icon(
-                    FolderPlusIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp)
+                    FolderPlusIcon, contentDescription = null, modifier = Modifier.size(24.dp)
                 )
             },
             text = {
                 Text(
-                    "New folder",
-                    style = screenType(16f, FontWeight.SemiBold, lineHeight = 22f)
+                    "New folder", style = screenType(16f, FontWeight.SemiBold, lineHeight = 22f)
                 )
             },
         )
@@ -1141,8 +1127,7 @@ private fun NewFabMenu(
             icon = { Icon(ListIcon, contentDescription = null, modifier = Modifier.size(24.dp)) },
             text = {
                 Text(
-                    "New checklist",
-                    style = screenType(16f, FontWeight.SemiBold, lineHeight = 22f)
+                    "New checklist", style = screenType(16f, FontWeight.SemiBold, lineHeight = 22f)
                 )
             },
         )
@@ -1150,15 +1135,12 @@ private fun NewFabMenu(
             onClick = { onOpenChange(false); onNewNote() },
             icon = {
                 Icon(
-                    ComposeIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp)
+                    ComposeIcon, contentDescription = null, modifier = Modifier.size(24.dp)
                 )
             },
             text = {
                 Text(
-                    "New note",
-                    style = screenType(16f, FontWeight.SemiBold, lineHeight = 22f)
+                    "New note", style = screenType(16f, FontWeight.SemiBold, lineHeight = 22f)
                 )
             },
         )
@@ -1172,10 +1154,7 @@ private fun NewFabMenu(
 /** .tab.sel-bar: close, "N selected", select all. */
 @Composable
 private fun SelectBar(
-    count: Int,
-    onClose: () -> Unit,
-    onSelectAll: () -> Unit,
-    modifier: Modifier = Modifier
+    count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -1233,9 +1212,7 @@ private fun SelectToolbar(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 ToolbarButton(
-                    PinIcon,
-                    if (allPinned) "Unpin" else "Pin",
-                    enabled
+                    PinIcon, if (allPinned) "Unpin" else "Pin", enabled
                 ) { onPin(!allPinned) }
                 ToolbarButton(MoveIcon, "Move to folder", enabled, onMove)
                 ToolbarButton(ShareIcon, "Share", enabled, onShare)
@@ -1329,8 +1306,7 @@ internal fun MoveSheet(
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
                             .selectable(
-                                selected = picked == folder.id,
-                                role = Role.RadioButton
+                                selected = picked == folder.id, role = Role.RadioButton
                             ) { picked = folder.id }
                             .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1408,8 +1384,7 @@ internal fun MoveSheet(
 
 internal val SearchIcon by lazy {
     strokeIcon(
-        "Search",
-        "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM20 20l-3.5-3.5"
+        "Search", "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM20 20l-3.5-3.5"
     )
 }
 private val SortLinesIcon by lazy { strokeIcon("SortLines", "M4 7h16M7 12h10M10 17h4") }
@@ -1417,10 +1392,7 @@ internal val CheckIcon by lazy { strokeIcon("Check", "m5 12.5 4.5 4.5L19 7.5") }
 private val GridIcon by lazy {
     strokeIcon(
         "Grid",
-        "M6 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" +
-                "M15 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" +
-                "M6 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z" +
-                "M15 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z",
+        "M6 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" + "M15 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" + "M6 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z" + "M15 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z",
     )
 }
 internal val MoveIcon by lazy {
@@ -1463,8 +1435,7 @@ private fun note(
 
 private val PreviewSections = listOf(
     NoteSection(
-        "Pinned",
-        listOf(
+        "Pinned", listOf(
             note(
                 1,
                 "Swift learning plan",
@@ -1480,11 +1451,7 @@ private val PreviewSections = listOf(
         listOf(
             note(2, "Grocery list", "10:42 AM", "Oat milk, bananas, spinach, rice", Personal),
             note(
-                3,
-                "Sprint review notes",
-                "8:15 AM",
-                "Demo went well, follow up on API limits",
-                Work
+                3, "Sprint review notes", "8:15 AM", "Demo went well, follow up on API limits", Work
             ),
         ),
     ),
@@ -1500,11 +1467,7 @@ private val PreviewSections = listOf(
                 Personal
             ),
             note(
-                6,
-                "SwiftUI state cheat sheet",
-                "Friday",
-                "@State, @Binding, @Observable",
-                Learning
+                6, "SwiftUI state cheat sheet", "Friday", "@State, @Binding, @Observable", Learning
             ),
         ),
     ),
@@ -1524,9 +1487,7 @@ private fun NotesGridPreview() {
     FlowNotesTheme(dynamicColor = false) {
         NotesScreen(
             state = NotesUiState(
-                sections = PreviewSections,
-                folders = PreviewFolders,
-                viewMode = NotesViewMode.Grid
+                sections = PreviewSections, folders = PreviewFolders, viewMode = NotesViewMode.Grid
             ),
         )
     }

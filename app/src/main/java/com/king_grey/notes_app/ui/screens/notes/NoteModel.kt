@@ -105,10 +105,9 @@ fun noteToPlainText(title: String, blocks: List<NoteBlock>): String = buildStrin
 }.trimEnd()
 
 /** First line of body text, for the preview under a title in the list. */
-fun notePreview(blocks: List<NoteBlock>): String =
-    blocks.firstNotNullOfOrNull { block ->
-        block.textOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-    }.orEmpty()
+fun notePreview(blocks: List<NoteBlock>): String = blocks.firstNotNullOfOrNull { block ->
+    block.textOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+}.orEmpty()
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Inline formatting
@@ -118,11 +117,9 @@ fun notePreview(blocks: List<NoteBlock>): String =
 fun normalizeSpans(spans: List<InlineSpan>, length: Int): List<InlineSpan> {
     val out = ArrayList<InlineSpan>()
     for (kind in SpanKind.entries) {
-        val ofKind = spans
-            .filter { it.kind == kind }
+        val ofKind = spans.filter { it.kind == kind }
             .map { InlineSpan(it.start.coerceIn(0, length), it.end.coerceIn(0, length), kind) }
-            .filter { it.end > it.start }
-            .sortedBy { it.start }
+            .filter { it.end > it.start }.sortedBy { it.start }
         var current: InlineSpan? = null
         for (span in ofKind) {
             val c = current
@@ -149,20 +146,15 @@ fun isCovered(spans: List<InlineSpan>, start: Int, end: Int, kind: SpanKind): Bo
     end > start && spans.any { it.kind == kind && it.start <= start && it.end >= end }
 
 /** Kinds that cover the whole of [start, end) (or, with a cursor, the kinds at that spot). */
-fun kindsOn(spans: List<InlineSpan>, start: Int, end: Int): Set<SpanKind> =
-    if (end > start) {
-        SpanKind.entries.filter { isCovered(spans, start, end, it) }.toSet()
-    } else {
-        kindsAt(spans, start)
-    }
+fun kindsOn(spans: List<InlineSpan>, start: Int, end: Int): Set<SpanKind> = if (end > start) {
+    SpanKind.entries.filter { isCovered(spans, start, end, it) }.toSet()
+} else {
+    kindsAt(spans, start)
+}
 
 /** Turns [kind] on over [start, end), or off if all of it already has it. */
 fun toggleKind(
-    spans: List<InlineSpan>,
-    start: Int,
-    end: Int,
-    kind: SpanKind,
-    length: Int
+    spans: List<InlineSpan>, start: Int, end: Int, kind: SpanKind, length: Int
 ): List<InlineSpan> {
     if (end <= start) return spans
     if (isCovered(spans, start, end, kind)) {
@@ -186,10 +178,7 @@ fun toggleKind(
  * [typedKinds]: the kinds the cursor was in, or the ones just toggled with no selection.
  */
 fun editSpans(
-    old: String,
-    new: String,
-    spans: List<InlineSpan>,
-    typedKinds: Set<SpanKind>
+    old: String, new: String, spans: List<InlineSpan>, typedKinds: Set<SpanKind>
 ): List<InlineSpan> {
     if (old == new) return spans
     var prefix = 0
@@ -226,9 +215,7 @@ fun editSpans(
 
 /** Splits spans at [index]: the ones before it, and the ones after it shifted to start at 0. */
 fun splitSpans(
-    spans: List<InlineSpan>,
-    index: Int,
-    length: Int
+    spans: List<InlineSpan>, index: Int, length: Int
 ): Pair<List<InlineSpan>, List<InlineSpan>> {
     val left = spans.filter { it.start < index }.map { it.copy(end = minOf(it.end, index)) }
     val right = spans.filter { it.end > index }
@@ -240,8 +227,6 @@ fun splitSpans(
 fun joinSpans(left: List<InlineSpan>, leftLength: Int, right: List<InlineSpan>): List<InlineSpan> =
     normalizeSpans(left + right.map {
         InlineSpan(
-            it.start + leftLength,
-            it.end + leftLength,
-            it.kind
+            it.start + leftLength, it.end + leftLength, it.kind
         )
     }, Int.MAX_VALUE)

@@ -376,9 +376,7 @@ fun NoteEditorScreen(
                     val joined = previous.withText(
                         previousText + block.text,
                         joinSpans(
-                            previous.spansOrNull().orEmpty(),
-                            previousText.length,
-                            block.spans
+                            previous.spansOrNull().orEmpty(), previousText.length, block.spans
                         ),
                     )
                     list[index - 1] = joined
@@ -427,10 +425,7 @@ fun NoteEditorScreen(
             is NoteBlock.Check -> update(
                 currentBlocks.map {
                     if (it.id == activeBlock.id) NoteBlock.Text(
-                        activeBlock.id,
-                        activeBlock.text,
-                        ParagraphStyle.Body,
-                        activeBlock.spans
+                        activeBlock.id, activeBlock.text, ParagraphStyle.Body, activeBlock.spans
                     ) else it
                 },
             )
@@ -438,10 +433,7 @@ fun NoteEditorScreen(
             is NoteBlock.Text -> update(
                 currentBlocks.map {
                     if (it.id == activeBlock.id) NoteBlock.Check(
-                        activeBlock.id,
-                        activeBlock.text,
-                        false,
-                        activeBlock.spans
+                        activeBlock.id, activeBlock.text, false, activeBlock.spans
                     ) else it
                 },
             )
@@ -456,7 +448,7 @@ fun NoteEditorScreen(
 
     fun plainText() = noteToPlainText(state.title, blocks)
 
-    // ── Sheets, dialogs, drawing ────────────────────────────────────────────
+    // ── Sheets, dialogues, drawing ────────────────────────────────────────────
 
     when (sheet) {
         EditorSheet.Attach -> AttachSheet(
@@ -709,8 +701,7 @@ fun NoteEditorScreen(
                 ) {
                     MenuRow("Share", ShareIcon, {
                         menuOpen = false
-                        val send = Intent(Intent.ACTION_SEND)
-                            .setType("text/plain")
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_SUBJECT, state.title)
                             .putExtra(Intent.EXTRA_TEXT, plainText())
                         context.startActivity(Intent.createChooser(send, null))
@@ -720,9 +711,7 @@ fun NoteEditorScreen(
                         PinIcon,
                         { menuOpen = false; onTogglePin() })
                     MenuRow(
-                        "Move to folder",
-                        MoveIcon,
-                        { menuOpen = false; sheet = EditorSheet.Move })
+                        "Move to folder", MoveIcon, { menuOpen = false; sheet = EditorSheet.Move })
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         color = colors.outlineVariant,
@@ -768,9 +757,7 @@ fun NoteEditorScreen(
             // FAB). With the keyboard open, the check FAB sits beside it and closes the keyboard.
             val toolbarItems: @Composable RowScope.() -> Unit = {
                 ToolbarToggle(
-                    on = formatOpen,
-                    label = "Format",
-                    onClick = { formatOpen = !formatOpen }) {
+                    on = formatOpen, label = "Format", onClick = { formatOpen = !formatOpen }) {
                     Text(
                         text = "Aa",
                         style = screenType(18f, FontWeight.Black, lineHeight = 22f),
@@ -792,9 +779,7 @@ fun NoteEditorScreen(
                     label = "Insert table",
                     onClick = { formatOpen = false; sheet = EditorSheet.Table }) {
                     Icon(
-                        TableIcon,
-                        contentDescription = null,
-                        tint = colors.onPrimaryContainer
+                        TableIcon, contentDescription = null, tint = colors.onPrimaryContainer
                     )
                 }
                 ToolbarToggle(
@@ -802,19 +787,13 @@ fun NoteEditorScreen(
                     label = "Add to note",
                     onClick = { formatOpen = false; sheet = EditorSheet.Attach }) {
                     Icon(
-                        ClipIcon,
-                        contentDescription = null,
-                        tint = colors.onPrimaryContainer
+                        ClipIcon, contentDescription = null, tint = colors.onPrimaryContainer
                     )
                 }
                 ToolbarToggle(
-                    on = false,
-                    label = "Draw",
-                    onClick = { formatOpen = false; drawingFor = 0L }) {
+                    on = false, label = "Draw", onClick = { formatOpen = false; drawingFor = 0L }) {
                     Icon(
-                        PenIcon,
-                        contentDescription = null,
-                        tint = colors.onPrimaryContainer
+                        PenIcon, contentDescription = null, tint = colors.onPrimaryContainer
                     )
                 }
             }
@@ -900,10 +879,7 @@ private fun rememberFieldValue(key: Any, text: String): MutableState<TextFieldVa
 @Composable
 private fun paragraphTextStyle(style: ParagraphStyle, color: Color): TextStyle = when (style) {
     ParagraphStyle.Title -> screenType(
-        24f,
-        FontWeight.Black,
-        lineHeight = 28f,
-        letterSpacing = -0.3f
+        24f, FontWeight.Black, lineHeight = 28f, letterSpacing = -0.3f
     )
 
     ParagraphStyle.Heading -> screenType(20f, FontWeight.Bold, lineHeight = 26f)
@@ -918,14 +894,11 @@ private fun spanTransformation(spans: List<InlineSpan>) = VisualTransformation {
 
 /** [text] with bold / italic / underline / strike applied from [spans]. */
 internal fun styledText(
-    text: String,
-    spans: List<InlineSpan>
+    text: String, spans: List<InlineSpan>
 ): androidx.compose.ui.text.AnnotatedString {
     val length = text.length
-    val cuts = (spans.flatMap { listOf(it.start, it.end) } + 0 + length)
-        .filter { it in 0..length }
-        .distinct()
-        .sorted()
+    val cuts = (spans.flatMap { listOf(it.start, it.end) } + 0 + length).filter { it in 0..length }
+        .distinct().sorted()
     return buildAnnotatedString {
         append(text)
         for (i in 0 until cuts.size - 1) {
@@ -1009,9 +982,7 @@ private fun TextBlockField(
             .focusRequester(requester)
             .onFocusChanged { if (it.isFocused) onSelection(value.selection) }
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace &&
-                    value.selection.collapsed && value.selection.start == 0
-                ) {
+                if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace && value.selection.collapsed && value.selection.start == 0) {
                     onBackspaceAtStart()
                     true
                 } else {
@@ -1042,12 +1013,10 @@ private fun CheckIconAnimation(checked: Boolean, tint: Color) {
     AnimatedVisibility(
         visible = checked,
         enter = scaleIn(
-            FlowMotion.bouncy(),
-            initialScale = 0.2f
+            FlowMotion.bouncy(), initialScale = 0.2f
         ) + fadeIn(FlowMotion.effects()),
         exit = scaleOut(
-            FlowMotion.fastSpatial(),
-            targetScale = 0.2f
+            FlowMotion.fastSpatial(), targetScale = 0.2f
         ) + fadeOut(FlowMotion.effects()),
     ) {
         Icon(
@@ -1146,10 +1115,7 @@ private fun TitleField(
     var value by rememberFieldValue("title-$noteId", title)
     val requester = remember { FocusRequester() }
     val style = screenType(
-        34f,
-        FontWeight.Black,
-        lineHeight = 37f,
-        letterSpacing = -0.6f
+        34f, FontWeight.Black, lineHeight = 37f, letterSpacing = -0.6f
     ).copy(color = colors.onSurface)
 
     LaunchedEffect(focusTarget) {
@@ -1179,8 +1145,7 @@ private fun TitleField(
         textStyle = style,
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Sentences,
-            imeAction = ImeAction.Next
+            capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next
         ),
         keyboardActions = KeyboardActions(onNext = { onNext() }),
         decorationBox = { inner ->
@@ -1289,10 +1254,7 @@ internal fun LinkCard(block: NoteBlock.Link) {
                 .size(64.dp)
                 .clip(
                     RoundedCornerShape(
-                        topStart = 18.dp,
-                        topEnd = 18.dp,
-                        bottomEnd = 18.dp,
-                        bottomStart = 26.dp
+                        topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 26.dp
                     )
                 )
                 .background(colors.tertiaryContainer),
@@ -1327,8 +1289,7 @@ internal fun LinkCard(block: NoteBlock.Link) {
 /** A rounded grid of editable cells; the first row is the header. */
 @Composable
 private fun TableBlock(
-    block: NoteBlock.Table,
-    onCell: (row: Int, col: Int, value: String) -> Unit
+    block: NoteBlock.Table, onCell: (row: Int, col: Int, value: String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
@@ -1359,8 +1320,7 @@ private fun TableBlock(
                             14f,
                             if (r == 0) FontWeight.Bold else FontWeight.Normal,
                             lineHeight = 20f
-                        )
-                            .copy(color = colors.onSurface),
+                        ).copy(color = colors.onSurface),
                         cursorBrush = SolidColor(colors.primary),
                     )
                 }
@@ -1393,10 +1353,9 @@ internal fun DrawingBlock(block: NoteBlock.Drawing) {
     }
 }
 
-/** Replays strokes (0..1 coordinates) onto this canvas. Color 0 means "ink", the theme's text color. */
+/** Replays strokes (0..1 coordinates) onto this canvas. Colour 0 means "ink", the theme's text colour. */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStrokes(
-    strokes: List<DrawingStroke>,
-    ink: Color
+    strokes: List<DrawingStroke>, ink: Color
 ) {
     for ((xs, ys, color1, width1, highlighter) in strokes) {
         if (xs.isEmpty()) continue
@@ -1405,17 +1364,14 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStrokes(
         val tint = if (highlighter) color.copy(alpha = 0.35f) else color
         if (xs.size == 1) {
             drawCircle(
-                tint,
-                radius = width / 2f,
-                center = Offset(xs[0] * size.width, ys[0] * size.height)
+                tint, radius = width / 2f, center = Offset(xs[0] * size.width, ys[0] * size.height)
             )
             continue
         }
         val path = Path().apply {
             moveTo(xs[0] * size.width, ys[0] * size.height)
             for (i in 1 until xs.size) lineTo(
-                xs[i] * size.width,
-                ys[i] * size.height
+                xs[i] * size.width, ys[i] * size.height
             )
         }
         drawPath(
@@ -1433,10 +1389,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStrokes(
 /** .ftb > span: a 48dp round button that is primary when on. */
 @Composable
 private fun ToolbarToggle(
-    on: Boolean,
-    label: String,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit
+    on: Boolean, label: String, onClick: () -> Unit, content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
@@ -1467,8 +1420,7 @@ private fun FormatPopup(
         shadowElevation = 8.dp,
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             // .seg: 44dp buttons, 2dp apart, outer corners round, pressed ones fully round
             Row(
@@ -1512,8 +1464,7 @@ private fun FormatPopup(
                                 18f,
                                 if (kind == SpanKind.Bold) FontWeight.Black else FontWeight.Medium,
                                 lineHeight = 22f
-                            )
-                                .copy(
+                            ).copy(
                                     fontStyle = if (kind == SpanKind.Italic) FontStyle.Italic else null,
                                     textDecoration = when (kind) {
                                         SpanKind.Underline -> TextDecoration.Underline
@@ -1565,11 +1516,7 @@ private fun FormatPopup(
 /** .st2: a 48dp row set in its own style; the current one is tonal with a check. */
 @Composable
 private fun StyleRow(
-    label: String,
-    size: Float,
-    weight: FontWeight,
-    selected: Boolean,
-    onClick: () -> Unit
+    label: String, size: Float, weight: FontWeight, selected: Boolean, onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -1844,8 +1791,7 @@ private val ClipIcon by lazy {
 }
 private val MicIcon by lazy {
     strokeIcon(
-        "Mic",
-        "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
+        "Mic", "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
     )
 }
 private val CameraIcon by lazy {
@@ -1888,10 +1834,7 @@ private val PreviewBlocks = listOf(
     NoteBlock.Text(7, "Keep views small, and let @State own the data that changes."),
     NoteBlock.Text(8, "Reading", ParagraphStyle.Heading),
     NoteBlock.Link(
-        9,
-        "Adopting Liquid Glass",
-        "developer.apple.com",
-        "https://developer.apple.com"
+        9, "Adopting Liquid Glass", "developer.apple.com", "https://developer.apple.com"
     ),
 )
 
@@ -1918,9 +1861,7 @@ private fun NoteEditorNewPreview() {
     FlowNotesTheme(dynamicColor = false) {
         NoteEditorScreen(
             state = NoteEditorUiState(
-                noteId = 2,
-                dateLabel = "1 October 2026 at 2:09 PM",
-                isNew = true
+                noteId = 2, dateLabel = "1 October 2026 at 2:09 PM", isNew = true
             ),
         )
     }

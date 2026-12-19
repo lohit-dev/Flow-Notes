@@ -25,17 +25,16 @@ private fun robotoFlexFont(weight: FontWeight, opticalSize: Float) = Font(
 )
 
 /** Roboto Flex with the optical-size axis set to [opticalSize]. */
-fun flowNotesFontFamily(opticalSize: Float): FontFamily =
-    familyCache.getOrPut(opticalSize) {
-        FontFamily(
-            robotoFlexFont(FontWeight.Normal, opticalSize),
-            robotoFlexFont(FontWeight.Medium, opticalSize),
-            robotoFlexFont(FontWeight.SemiBold, opticalSize),
-            robotoFlexFont(FontWeight.Bold, opticalSize),
-            robotoFlexFont(extraBold, opticalSize),
-            robotoFlexFont(FontWeight.Black, opticalSize),
-        )
-    }
+fun flowNotesFontFamily(opticalSize: Float): FontFamily = familyCache.getOrPut(opticalSize) {
+    FontFamily(
+        robotoFlexFont(FontWeight.Normal, opticalSize),
+        robotoFlexFont(FontWeight.Medium, opticalSize),
+        robotoFlexFont(FontWeight.SemiBold, opticalSize),
+        robotoFlexFont(FontWeight.Bold, opticalSize),
+        robotoFlexFont(extraBold, opticalSize),
+        robotoFlexFont(FontWeight.Black, opticalSize),
+    )
+}
 
 val baseline = Typography()
 
@@ -69,12 +68,9 @@ val AppTypography = Typography(
     labelMedium = baseline.labelMedium.flex(12f, 16f, 0.5f, FontWeight.Medium),
     labelSmall = baseline.labelSmall.flex(11f, 16f, 0.5f, FontWeight.Medium),
 
-    // Material 3 emphasized roles: same sizes, stronger bundled Roboto Flex weights.
+    // Material 3 emphasised roles: same sizes, stronger bundled Roboto Flex weights.
     displayLargeEmphasized = baseline.displayLargeEmphasized.flex(
-        57f,
-        64f,
-        -0.25f,
-        FontWeight.Black
+        57f, 64f, -0.25f, FontWeight.Black
     ),
     displayMediumEmphasized = baseline.displayMediumEmphasized.flex(45f, 52f, 0f, FontWeight.Black),
     displaySmallEmphasized = baseline.displaySmallEmphasized.flex(36f, 44f, 0f, FontWeight.Black),
@@ -85,10 +81,7 @@ val AppTypography = Typography(
     headlineSmallEmphasized = baseline.headlineSmallEmphasized.flex(24f, 32f, 0f, FontWeight.Black),
     titleLargeEmphasized = baseline.titleLargeEmphasized.flex(22f, 28f, 0f, FontWeight.SemiBold),
     titleMediumEmphasized = baseline.titleMediumEmphasized.flex(
-        16f,
-        24f,
-        0.15f,
-        FontWeight.SemiBold
+        16f, 24f, 0.15f, FontWeight.SemiBold
     ),
     titleSmallEmphasized = baseline.titleSmallEmphasized.flex(14f, 20f, 0.1f, FontWeight.SemiBold),
     bodyLargeEmphasized = baseline.bodyLargeEmphasized.flex(16f, 24f, 0.5f, FontWeight.SemiBold),
@@ -96,10 +89,7 @@ val AppTypography = Typography(
     bodySmallEmphasized = baseline.bodySmallEmphasized.flex(12f, 16f, 0.4f, FontWeight.SemiBold),
     labelLargeEmphasized = baseline.labelLargeEmphasized.flex(14f, 20f, 0.1f, FontWeight.SemiBold),
     labelMediumEmphasized = baseline.labelMediumEmphasized.flex(
-        12f,
-        16f,
-        0.5f,
-        FontWeight.SemiBold
+        12f, 16f, 0.5f, FontWeight.SemiBold
     ),
     labelSmallEmphasized = baseline.labelSmallEmphasized.flex(11f, 16f, 0.5f, FontWeight.SemiBold),
 )

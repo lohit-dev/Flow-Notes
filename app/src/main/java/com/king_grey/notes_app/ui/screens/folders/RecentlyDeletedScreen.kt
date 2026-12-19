@@ -419,10 +419,7 @@ private fun RestoreDeletePair(
             container = colors.primary,
             content = colors.onPrimary,
             shape = RoundedCornerShape(
-                topStart = 28.dp,
-                bottomStart = 28.dp,
-                topEnd = 6.dp,
-                bottomEnd = 6.dp
+                topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp
             ),
             modifier = Modifier.weight(1f),
         )
@@ -434,10 +431,7 @@ private fun RestoreDeletePair(
             container = colors.errorContainer,
             content = colors.onErrorContainer,
             shape = RoundedCornerShape(
-                topStart = 6.dp,
-                bottomStart = 6.dp,
-                topEnd = 28.dp,
-                bottomEnd = 28.dp
+                topStart = 6.dp, bottomStart = 6.dp, topEnd = 28.dp, bottomEnd = 28.dp
             ),
             modifier = Modifier.weight(1f),
         )
@@ -491,10 +485,7 @@ private fun ConfirmForeverDialog(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DialogButton("Delete forever", onConfirm, colors.error, colors.onError)
             DialogButton(
-                "Cancel",
-                onDismiss,
-                colors.secondaryContainer,
-                colors.onSecondaryContainer
+                "Cancel", onDismiss, colors.secondaryContainer, colors.onSecondaryContainer
             )
         }
     }
@@ -569,8 +560,7 @@ fun DeletedNoteScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding()
+                    top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()
                 )
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
         ) {
@@ -620,8 +610,7 @@ fun DeletedNoteScreen(
 private val PreviewDeleted = listOf(
     DeletedNote(
         1, "Birthday gift ideas", 27, "15 September 2026 at 6:30 PM",
-        "Headphones, a good notebook, a framed print of the old city map.\n\n" +
-                "Ask Meera about the bookshop near the station before ordering anything online.",
+        "Headphones, a good notebook, a framed print of the old city map.\n\n" + "Ask Meera about the bookshop near the station before ordering anything online.",
     ),
     DeletedNote(2, "Reading list", 22),
     DeletedNote(3, "Weekend plans", 18),

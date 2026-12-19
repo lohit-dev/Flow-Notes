@@ -107,14 +107,26 @@ import com.king_grey.notes_app.ui.theme.FlowNotesTheme
 
 /** The 8 folder colors from the mockup's "Folder color" sheet (c1.c4 have a dark variant). */
 enum class FolderColor(val label: String, val light: Color, val dark: Color) {
-    Violet("Violet", Color(0xFF5B57E8), Color(0xFFA5A2FF)),
-    Green("Green", Color(0xFF2F9E4F), Color(0xFF6FD58C)),
-    Amber("Amber", Color(0xFFE08A00), Color(0xFFFFB74D)),
-    Rose("Rose", Color(0xFFE0356B), Color(0xFFFF8AB3)),
-    Teal("Teal", Color(0xFF00897B), Color(0xFF00897B)),
-    Purple("Purple", Color(0xFF8E24AA), Color(0xFF8E24AA)),
-    Brown("Brown", Color(0xFF6D4C41), Color(0xFF6D4C41)),
-    Slate("Slate", Color(0xFF546E7A), Color(0xFF546E7A)),
+    Violet("Violet", Color(0xFF5B57E8), Color(0xFFA5A2FF)), Green(
+        "Green",
+        Color(0xFF2F9E4F),
+        Color(0xFF6FD58C)
+    ),
+    Amber("Amber", Color(0xFFE08A00), Color(0xFFFFB74D)), Rose(
+        "Rose",
+        Color(0xFFE0356B),
+        Color(0xFFFF8AB3)
+    ),
+    Teal("Teal", Color(0xFF00897B), Color(0xFF00897B)), Purple(
+        "Purple",
+        Color(0xFF8E24AA),
+        Color(0xFF8E24AA)
+    ),
+    Brown("Brown", Color(0xFF6D4C41), Color(0xFF6D4C41)), Slate(
+        "Slate",
+        Color(0xFF546E7A),
+        Color(0xFF546E7A)
+    ),
 }
 
 data class FolderItem(
@@ -187,8 +199,9 @@ fun FoldersScreen(
 
     // A swap is only allowed again once the list has actually re-laid out.
     LaunchedEffect(reorder) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.key } }
-            .collect { reorder.swapping = false }
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.key } }.collect {
+                reorder.swapping = false
+            }
     }
 
     // Nothing left to edit: leave edit mode.
@@ -260,8 +273,7 @@ fun FoldersScreen(
                             contentPadding = PaddingValues(horizontal = 24.dp),
                         ) {
                             Text(
-                                "Done",
-                                style = screenType(14f, FontWeight.Bold, lineHeight = 20f)
+                                "Done", style = screenType(14f, FontWeight.Bold, lineHeight = 20f)
                             )
                         }
                     } else {
@@ -278,8 +290,7 @@ fun FoldersScreen(
                             contentPadding = PaddingValues(horizontal = 24.dp),
                         ) {
                             Text(
-                                "Edit",
-                                style = screenType(14f, FontWeight.Bold, lineHeight = 20f)
+                                "Edit", style = screenType(14f, FontWeight.Bold, lineHeight = 20f)
                             )
                         }
                     }
@@ -292,12 +303,10 @@ fun FoldersScreen(
             AnimatedVisibility(
                 visible = !editing && state.folders.isNotEmpty(),
                 enter = scaleIn(
-                    FlowMotion.bouncy(),
-                    initialScale = 0.3f
+                    FlowMotion.bouncy(), initialScale = 0.3f
                 ) + fadeIn(FlowMotion.effects()),
                 exit = scaleOut(
-                    FlowMotion.fastSpatial(),
-                    targetScale = 0.3f
+                    FlowMotion.fastSpatial(), targetScale = 0.3f
                 ) + fadeOut(FlowMotion.effects()),
             ) {
                 FloatingActionButton(
@@ -358,11 +367,12 @@ fun FoldersScreen(
                     count = 1 + folders.size,
                 )
                 val dragging = reorder.draggedId == folder.id
-                val rowModifier = Modifier
-                    .padding(top = 2.dp)
-                    .let { if (dragging) it else it.animateItem() }
-                    .zIndex(if (dragging) 1f else 0f)
-                    .graphicsLayer { translationY = if (dragging) reorder.offset else 0f }
+                val rowModifier =
+                    Modifier
+                        .padding(top = 2.dp)
+                        .let { if (dragging) it else it.animateItem() }
+                        .zIndex(if (dragging) 1f else 0f)
+                        .graphicsLayer { translationY = if (dragging) reorder.offset else 0f }
 
                 if (editing) {
                     EditFolderRow(
@@ -440,17 +450,21 @@ fun FoldersScreen(
                     val remaining by remember {
                         derivedStateOf {
                             val info = listState.layoutInfo
-                            val used = info.visibleItemsInfo
-                                .filter { it.key != "empty" }
-                                .sumOf { it.size }
-                            (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding - used)
-                                .coerceAtLeast(0)
+                            val used =
+                                info.visibleItemsInfo.filter { it.key != "empty" }.sumOf { it.size }
+                            (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding - used).coerceAtLeast(
+                                    0
+                                )
                         }
                     }
                     EmptyFolders(
                         onNewFolder = { dialog = FolderDialog.Create },
                         modifier = Modifier
-                            .height(with(density) { remaining.toDp() }.coerceAtLeast(320.dp))
+                            .height(
+                                with(density) { remaining.toDp() }.coerceAtLeast(
+                                    320.dp
+                                )
+                            )
                             .animateItem(),
                     )
                 }
@@ -846,9 +860,10 @@ internal fun FolderNameDialog(
     val colors = MaterialTheme.colorScheme
     var name by rememberSaveable { mutableStateOf(initialName) }
     val trimmed = name.trim()
-    val duplicate = existingNames.any { it.equals(trimmed, ignoreCase = true) } ||
-            trimmed.equals("All notes", ignoreCase = true) ||
-            trimmed.equals("Recently deleted", ignoreCase = true)
+    val duplicate = existingNames.any { it.equals(trimmed, ignoreCase = true) } || trimmed.equals(
+        "All notes",
+        ignoreCase = true
+    ) || trimmed.equals("Recently deleted", ignoreCase = true)
     val valid = trimmed.isNotEmpty() && !duplicate
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -951,10 +966,7 @@ internal fun DeleteFolderDialog(
                 DialogButton("Delete folder", { onDelete(false) }, colors.error, colors.onError)
             } else {
                 DialogButton(
-                    "Delete folder, keep notes",
-                    { onDelete(false) },
-                    colors.error,
-                    colors.onError
+                    "Delete folder, keep notes", { onDelete(false) }, colors.error, colors.onError
                 )
                 DialogButton(
                     "Delete folder and notes",
@@ -964,10 +976,7 @@ internal fun DeleteFolderDialog(
                 )
             }
             DialogButton(
-                "Cancel",
-                onDismiss,
-                colors.secondaryContainer,
-                colors.onSecondaryContainer
+                "Cancel", onDismiss, colors.secondaryContainer, colors.onSecondaryContainer
             )
         }
     }
@@ -1005,14 +1014,12 @@ internal fun dotsIcon(name: String, centers: List<Pair<Float, Float>>, r: Float)
 
 internal val NoteIcon by lazy {
     strokeIcon(
-        "Note",
-        "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"
+        "Note", "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"
     )
 }
 internal val FolderIcon by lazy {
     strokeIcon(
-        "Folder",
-        "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        "Folder", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
     )
 }
 internal val FolderPlusIcon by lazy {

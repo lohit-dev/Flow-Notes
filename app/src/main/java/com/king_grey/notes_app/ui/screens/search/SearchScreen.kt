@@ -1,7 +1,5 @@
 package com.king_grey.notes_app.ui.screens.search
 
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -120,7 +118,7 @@ data class SearchUiState(
  *
  * Needs `RECORD_AUDIO` in the manifest for the mic (asked at the first tap), and on Android 11+
  * `<queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>`
- * so the recognizer can be found. If there is no recognizer the mic is not shown.
+ * so the recogniser can be found. If there is no recogniser the mic is not shown.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -406,9 +404,8 @@ private fun rememberVoiceSearch(onResult: (String) -> Unit): VoiceSearch {
         recognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
                 listening = false
-                val best = results
-                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()
+                val best =
+                    results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 if (!best.isNullOrBlank()) currentOnResult(best)
             }
 
@@ -428,11 +425,9 @@ private fun rememberVoiceSearch(onResult: (String) -> Unit): VoiceSearch {
     }
 
     fun begin() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-            )
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+        )
         listening = true
         recognizer?.startListening(intent)
     }
@@ -446,9 +441,9 @@ private fun rememberVoiceSearch(onResult: (String) -> Unit): VoiceSearch {
         available = available,
         listening = listening,
         start = {
-            val granted =
-                ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                        PackageManager.PERMISSION_GRANTED
+            val granted = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
             if (granted) begin() else permission.launch(Manifest.permission.RECORD_AUDIO)
         },
         cancel = {
@@ -580,14 +575,12 @@ private fun WaveBar(delayMillis: Int) {
 
 private val MicIcon by lazy {
     strokeIcon(
-        "Mic",
-        "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
+        "Mic", "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
     )
 }
 private val ClockIcon by lazy {
     strokeIcon(
-        "Clock",
-        "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0zM12 7v5l3 2"
+        "Clock", "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0zM12 7v5l3 2"
     )
 }
 private val ArrowNorthWestIcon by lazy { strokeIcon("NorthWest", "M17 17 7 7M7 15V7h8") }

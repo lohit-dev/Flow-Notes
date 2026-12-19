@@ -59,7 +59,7 @@ private enum class Tool { Pen, Marker, Eraser }
 
 /**
  * Full screen drawing for a note. Strokes are kept as 0..1 coordinates of the paper, so the note
- * can replay them at any size. Color 0 means "ink", the theme's text color.
+ * can replay them at any size. Colour 0 means "ink", the theme's text colour.
  *
  * Done returns every stroke; Cancel and back return nothing. The mockup's fourth tool (the sort
  * icon) has no action in the mockup either and is left out.
@@ -80,7 +80,7 @@ fun NoteDrawingScreen(
     var live by remember { mutableStateOf<DrawingStroke?>(null) }
     BackHandler(onBack = onCancel)
 
-    // The mockup's pen colors (its folder colors), light or dark to suit the theme; 0 is ink.
+    // The mockup's pen colours (its folder colours), light or dark to suit the theme; 0 is ink.
     val darkTheme = colors.surface.luminance() < 0.5f
     val swatches = if (darkTheme) {
         listOf(0xFFA5A2FFL, 0xFFFF8AB3L, 0xFF6FD58CL, 0xFFFFB74DL, 0L)
@@ -251,7 +251,7 @@ fun NoteDrawingScreen(
                 }
             }
 
-            // ── Colors and width: one rounded tray ───────────────────────────
+            // ── Colours and width: one rounded tray ───────────────────────────
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -274,9 +274,7 @@ fun NoteDrawingScreen(
                                     .background(fill)
                                     .then(
                                         if (selected) Modifier.border(
-                                            3.dp,
-                                            colors.primary,
-                                            CircleShape
+                                            3.dp, colors.primary, CircleShape
                                         )
                                         else Modifier,
                                     )

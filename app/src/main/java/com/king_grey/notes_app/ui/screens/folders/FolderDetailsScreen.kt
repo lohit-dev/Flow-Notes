@@ -244,8 +244,7 @@ fun FolderDetailScreen(
                         preview = note.preview,
                         pinned = note.pinned,
                         shapes = ListItemDefaults.segmentedShapes(
-                            index = index,
-                            count = state.notes.size
+                            index = index, count = state.notes.size
                         ),
                         onClick = { onOpenNote(note) },
                         modifier = Modifier.animateItem(),
@@ -300,17 +299,12 @@ internal fun MenuRow(
     DropdownMenuItem(
         text = {
             Text(
-                label,
-                style = screenType(15f, FontWeight.Normal, lineHeight = 20f),
-                color = tint
+                label, style = screenType(15f, FontWeight.Normal, lineHeight = 20f), color = tint
             )
         },
         leadingIcon = {
             Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = tint
+                icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = tint
             )
         },
         trailingIcon = value?.let {
@@ -481,8 +475,7 @@ private fun NoteRow(
                 text = androidx.compose.ui.text.buildAnnotatedString {
                     pushStyle(
                         androidx.compose.ui.text.SpanStyle(
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onSurface
+                            fontWeight = FontWeight.SemiBold, color = colors.onSurface
                         )
                     )
                     append(dateLabel)
@@ -558,8 +551,7 @@ internal fun EmptyArt(
         initialValue = 1f,
         targetValue = 1.05f,
         animationSpec = infiniteRepeatable(
-            tween(2_600, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
+            tween(2_600, easing = FastOutSlowInEasing), RepeatMode.Reverse
         ),
         label = "breathe",
     )
@@ -567,8 +559,7 @@ internal fun EmptyArt(
         initialValue = -3f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
-            tween(2_000, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
+            tween(2_000, easing = FastOutSlowInEasing), RepeatMode.Reverse
         ),
         label = "bob",
     )
@@ -694,9 +685,7 @@ internal fun EmptyBlock(
 internal val BackIcon by lazy { strokeIcon("Back", "M19 12H5M11 6l-6 6 6 6") }
 internal val MoreIcon by lazy {
     dotsIcon(
-        "More",
-        listOf(12f to 5f, 12f to 12f, 12f to 19f),
-        r = 1.8f
+        "More", listOf(12f to 5f, 12f to 12f, 12f to 19f), r = 1.8f
     )
 }
 internal val PinIcon by lazy { strokeIcon("Pin", "M9 4h6l-1 6 3 3H7l3-3zM12 13v7") }
@@ -711,8 +700,7 @@ internal val SortIcon by lazy { strokeIcon("Sort", "M4 7h16M7 12h10M10 17h4") }
 internal val UndoIcon by lazy { strokeIcon("Undo", "M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H8") }
 internal val SelectAllIcon by lazy {
     strokeIcon(
-        "SelectAll",
-        "m4 12.5 4 4L13 10M10 18l1.5 1.5L20 9"
+        "SelectAll", "m4 12.5 4 4L13 10M10 18l1.5 1.5L20 9"
     )
 }
 internal val CloseIcon by lazy { strokeIcon("Close", "M6 6l12 12M18 6 6 18") }
@@ -741,10 +729,7 @@ private val PreviewNotes = listOf(
         "Scopes, dispatchers and structured concurrency"
     ),
     FolderNote(
-        4,
-        "Compose layout notes",
-        "02/09/2026",
-        "Modifier order, constraints, intrinsic sizes"
+        4, "Compose layout notes", "02/09/2026", "Modifier order, constraints, intrinsic sizes"
     ),
 )
 

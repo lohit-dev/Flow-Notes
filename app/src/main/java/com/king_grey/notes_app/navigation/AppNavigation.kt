@@ -10,14 +10,21 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material3.Icon
@@ -50,10 +58,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -127,14 +135,18 @@ fun AppNavigation(
     val currentDestination = backStack.lastOrNull() ?: AppDestination.Notes
     val isTopLevel = topLevelDestinations.any { it.route == currentDestination }
     // Medium and up (tablets, an unfolded foldable): a side rail instead of the bottom bar.
-    val widthDp = LocalConfiguration.current.screenWidthDp
+    val density = LocalDensity.current
+    val windowSize = LocalWindowInfo.current.containerSize
+    val widthDp = with(density) { windowSize.width.toDp().value.toInt() }
     val isWide = widthDp >= WIDE_SCREEN_DP
     // Wide enough for the notes list and an open note side by side.
     val twoPane = widthDp >= TWO_PANE_DP
+    // Wide enough to show 3 panes (Rail + List + Editor). Below 1200dp on foldables, opening the editor
+    // pane hides the rail so max 2 panes are visible, keeping the layout spacious and uncluttered.
+    val threePane = widthDp >= THREE_PANE_DP
     // Entry lambdas outlive the composition that made them, so they read this through the State.
     val twoPaneNow by rememberUpdatedState(twoPane)
     val showBottomBar = isTopLevel && !isWide
-    val showRail = isTopLevel && isWide
     val layoutDirection = LocalLayoutDirection.current
     val context = LocalContext.current
 
@@ -177,8 +189,9 @@ fun AppNavigation(
     var fabMenuOpen by remember { mutableStateOf(false) }
     var viewMode by remember { mutableStateOf(NotesViewMode.List) }
     var editorState by remember { mutableStateOf(NoteEditorUiState(noteId = 0L, isNew = true)) }
-    // Two-pane only: whether the right pane shows editorState. Otherwise the editor is a back stack entry.
+    // Two-pane only: whether the right pane shows editorState. Otherwise, the editor is a back stack entry.
     var paneOpen by remember { mutableStateOf(false) }
+    val showRail = isTopLevel && isWide && (!twoPane || !paneOpen || threePane)
     var searchQuery by remember { mutableStateOf("") }
     var searchFolderId by remember { mutableStateOf<Long?>(null) }
     var showFolderSort by remember { mutableStateOf(false) }
@@ -509,16 +522,45 @@ fun AppNavigation(
         val colors = MaterialTheme.colorScheme
         // Nothing open: the list has the whole width. A note opens: the list steps aside for it.
         val showDetail = twoPaneNow && paneOpen
-        Row(Modifier.fillMaxSize()) {
-            Box(
-                if (showDetail) Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()
-                else Modifier.weight(1f).fillMaxHeight(),
-            ) { NotesList() }
-            if (showDetail) {
-                Box(Modifier.width(1.dp).fillMaxHeight().background(colors.outlineVariant.copy(alpha = 0.5f)))
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    // A new key starts a fresh editor (scroll, focus, sheets) for every note.
-                    key(editorState.noteId) { EditorScreen(inPane = true) }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val totalWidth = maxWidth
+            val listWidth by animateDpAsState(
+                targetValue = if (showDetail) LIST_PANE_WIDTH.coerceAtMost(totalWidth * 0.45f) else totalWidth,
+                animationSpec = FlowMotion.slowInSlowOut(),
+                label = "notes-list-pane-width",
+            )
+            Row(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .width(listWidth)
+                        .fillMaxHeight(),
+                ) { NotesList() }
+                AnimatedVisibility(
+                    visible = showDetail,
+                    enter = slideInHorizontally(
+                        animationSpec = FlowMotion.slowInSlowOut(),
+                        initialOffsetX = { it },
+                    ) + fadeIn(animationSpec = FlowMotion.slowInSlowOut()),
+                    exit = slideOutHorizontally(
+                        animationSpec = FlowMotion.slowInSlowOut(),
+                        targetOffsetX = { it },
+                    ) + fadeOut(animationSpec = FlowMotion.slowInSlowOut()),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    Row(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(colors.outlineVariant.copy(alpha = 0.5f)),
+                        )
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            // A new key starts a fresh editor (scroll, focus, sheets) for every note.
+                            key(editorState.noteId) { EditorScreen(inPane = true) }
+                        }
+                    }
                 }
             }
         }
@@ -593,7 +635,17 @@ fun AppNavigation(
                 },
             ) { innerPadding ->
                 Row(Modifier.fillMaxSize()) {
-                    if (showRail) {
+                    AnimatedVisibility(
+                        visible = showRail,
+                        enter = expandHorizontally(
+                            animationSpec = FlowMotion.slowInSlowOut(),
+                            expandFrom = Alignment.Start,
+                        ) + fadeIn(animationSpec = FlowMotion.slowInSlowOut()),
+                        exit = shrinkHorizontally(
+                            animationSpec = FlowMotion.slowInSlowOut(),
+                            shrinkTowards = Alignment.Start,
+                        ) + fadeOut(animationSpec = FlowMotion.slowInSlowOut()),
+                    ) {
                         FlowNavigationRail(
                             current = currentDestination,
                             dimmed = fabMenuOpen && currentDestination == AppDestination.Notes,
@@ -811,7 +863,7 @@ fun AppNavigation(
                                         onRateApp = {
                                             val marketIntent = Intent(
                                                 Intent.ACTION_VIEW,
-                                                Uri.parse("market://details?id=${context.packageName}"),
+                                                "market://details?id=${context.packageName}".toUri(),
                                             )
                                             try {
                                                 context.startActivity(marketIntent)
@@ -850,11 +902,16 @@ fun AppNavigation(
 }
 
 /**
- * Windows at least this wide (dp) show the notes list and the open note side by side, next to the
- * rail: three panes. 840 is where Material starts "expanded"; a foldable's inner screen below that
- * keeps the rail and one pane.
+ * Windows at least this wide (dp) show the notes list and the open note side by side.
+ * 840 is where Material starts "expanded".
  */
 private const val TWO_PANE_DP = 840
+
+/**
+ * Windows at least this wide (dp) can fit 3 panes simultaneously (Rail + List + Editor).
+ * Below 1200dp on foldables, opening the editor pane hides the rail so max 2 panes are visible.
+ */
+private const val THREE_PANE_DP = 1200
 
 private val LIST_PANE_WIDTH = 320.dp
 

@@ -476,12 +476,7 @@ private val monochromeDarkScheme = darkColorScheme(
 )
 
 enum class FlowNotesPalette {
-    Sapphire,
-    Meadow,
-    Sunset,
-    Orchid,
-    Violet,
-    Monochrome,
+    Sapphire, Meadow, Sunset, Orchid, Violet, Monochrome,
 }
 
 private fun FlowNotesPalette.colorScheme(isDark: Boolean) = when (this) {
@@ -499,9 +494,7 @@ private fun rememberWallpaperSeed(): Color? {
     val manager = remember(context) { WallpaperManager.getInstance(context) }
     var seed by remember(manager) {
         mutableStateOf(
-            manager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-                ?.primaryColor?.let { Color(it.toArgb()) }
-        )
+            manager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.primaryColor?.let { Color(it.toArgb()) })
     }
 
     DisposableEffect(manager) {
@@ -531,19 +524,15 @@ fun FlowNotesTheme(
 
     val colorScheme = if (seed != null) {
         rememberDynamicColorScheme(
-            seedColor = seed,
-            isDark = darkTheme,
-            style = paletteStyle
+            seedColor = seed, isDark = darkTheme, style = paletteStyle
         )
     } else {
         palette.colorScheme(isDark = darkTheme)
     }
 
     MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
+        colorScheme = colorScheme, motionScheme = MotionScheme.expressive(),
 //        shapes = FlowNotesMaterialShapes,
-        typography = AppTypography,
-        content = content
+        typography = AppTypography, content = content
     )
 }

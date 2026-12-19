@@ -93,18 +93,19 @@ enum class AppearanceMode(val label: String) { System("System"), Light("Light"),
 
 /** Mockup accent swatches (.ac). Map each one to the matching palette in your theme. */
 enum class AccentColor(val label: String, val color: Color) {
-    Violet("Violet", Color(0xFF5B57E8)),
-    Sapphire("Sapphire", Color(0xFF4F7FD0)),
-    Meadow("Meadow", Color(0xFF2F9E4F)),
-    Sunset("Sunset", Color(0xFFD4641E)),
-    Orchid("Orchid", Color(0xFFA0449A)),
+    Violet("Violet", Color(0xFF5B57E8)), Sapphire("Sapphire", Color(0xFF4F7FD0)), Meadow(
+        "Meadow",
+        Color(0xFF2F9E4F)
+    ),
+    Sunset("Sunset", Color(0xFFD4641E)), Orchid(
+        "Orchid",
+        Color(0xFFA0449A)
+    ),
     Monochrome("Monochrome", Color(0xFF616161)),
 }
 
 enum class NoteSort(val label: String) {
-    DateEdited("Date edited"),
-    DateCreated("Date created"),
-    Title("Title"),
+    DateEdited("Date edited"), DateCreated("Date created"), Title("Title"),
 }
 
 enum class SortOrder(val label: String) { NewestFirst("Newest first"), OldestFirst("Oldest first") }
@@ -281,10 +282,7 @@ fun SettingsScreen(
                     { shapes -> NavRow("Privacy policy", null, onOpenPrivacy, shapes) },
                     { shapes ->
                         NavRow(
-                            "Rate the app",
-                            null,
-                            { onOpenSheet(SettingsSheet.Rate) },
-                            shapes
+                            "Rate the app", null, { onOpenSheet(SettingsSheet.Rate) }, shapes
                         )
                     },
                 )
@@ -469,9 +467,7 @@ private fun AccentRow(
 @Composable
 private fun AccentSwatch(accent: AccentColor, selected: Boolean, onClick: () -> Unit) {
     val corner by animateDpAsState(
-        if (selected) 14.dp else 20.dp,
-        FlowMotion.bouncy(),
-        label = "accent-corner"
+        if (selected) 14.dp else 20.dp, FlowMotion.bouncy(), label = "accent-corner"
     )
     Box(
         modifier = Modifier

@@ -94,7 +94,10 @@ internal fun ReadOnlyBlocks(blocks: List<NoteBlock>, modifier: Modifier = Modifi
 
 @Composable
 private fun readOnlyTextStyle(style: ParagraphStyle) = when (style) {
-    ParagraphStyle.Title -> screenType(24f, FontWeight.Black, lineHeight = 28f, letterSpacing = -0.3f)
+    ParagraphStyle.Title -> screenType(
+        24f, FontWeight.Black, lineHeight = 28f, letterSpacing = -0.3f
+    )
+
     ParagraphStyle.Heading -> screenType(20f, FontWeight.Bold, lineHeight = 26f)
     ParagraphStyle.Subheading -> screenType(17f, FontWeight.SemiBold, lineHeight = 24f)
     ParagraphStyle.Body -> screenType(16f, FontWeight.Normal, lineHeight = 25f)
@@ -122,7 +125,11 @@ private fun ReadOnlyTable(block: NoteBlock.Table) {
                             .background(if (r == 0) colors.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent)
                             .border(0.5.dp, line.copy(alpha = 0.6f))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
-                        style = screenType(14f, if (r == 0) FontWeight.Bold else FontWeight.Normal, lineHeight = 20f),
+                        style = screenType(
+                            14f,
+                            if (r == 0) FontWeight.Bold else FontWeight.Normal,
+                            lineHeight = 20f
+                        ),
                         color = colors.onSurface,
                     )
                 }

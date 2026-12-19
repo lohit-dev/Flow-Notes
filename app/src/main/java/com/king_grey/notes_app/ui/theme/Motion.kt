@@ -1,9 +1,11 @@
 package com.king_grey.notes_app.ui.theme
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -37,6 +39,10 @@ object FlowMotion {
     /** Playful pop for things that appear: the FAB, a check mark. */
     fun <T> bouncy(): FiniteAnimationSpec<T> =
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+
+    /** Slow in, slow out (standard Material 3 FastOutSlowInEasing curve) for smooth pane transitions. */
+    fun <T> slowInSlowOut(durationMillis: Int = 350): FiniteAnimationSpec<T> =
+        tween(durationMillis = durationMillis, easing = FastOutSlowInEasing)
 }
 
 /**
