@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -93,7 +94,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -962,28 +962,31 @@ private fun NotesGrid(
     onOpen: (NoteItem) -> Unit,
     onLongPress: (NoteItem) -> Unit,
 ) {
-    // Two columns on a phone, one more for every ~200dp of extra width (tablet, unfolded foldable).
-    val columns = (LocalConfiguration.current.screenWidthDp / 200).coerceIn(2, 5)
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(columns),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalItemSpacing = 10.dp,
-    ) {
-        item(key = "header", span = StaggeredGridItemSpan.FullLine) {
-            // The header pads itself by 16dp and the grid already does: undo the grid's.
-            Box(modifier = Modifier.bleed(16.dp)) { header() }
-        }
-        items(notes, key = { "g-${it.id}" }) { note ->
-            NoteCard(
-                note = note,
-                selecting = selecting,
-                selected = note.id in selected,
-                onClick = { onOpen(note) },
-                onLongClick = { onLongPress(note) },
-                modifier = Modifier.animateItem(),
-            )
+    // Two columns in a phone-wide space, one more for every ~200dp of extra width. It measures the
+    // space it is given, not the screen, so a list pane or a rail does not fool it.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = (maxWidth.value / 200).toInt().coerceIn(2, 5)
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalItemSpacing = 10.dp,
+        ) {
+            item(key = "header", span = StaggeredGridItemSpan.FullLine) {
+                // The header pads itself by 16dp and the grid already does: undo the grid's.
+                Box(modifier = Modifier.bleed(16.dp)) { header() }
+            }
+            items(notes, key = { "g-${it.id}" }) { note ->
+                NoteCard(
+                    note = note,
+                    selecting = selecting,
+                    selected = note.id in selected,
+                    onClick = { onOpen(note) },
+                    onLongClick = { onLongPress(note) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
     }
 }

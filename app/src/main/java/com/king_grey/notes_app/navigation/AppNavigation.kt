@@ -24,6 +24,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -122,7 +132,12 @@ fun AppNavigation(
     val currentDestination = backStack.lastOrNull() ?: AppDestination.Notes
     val isTopLevel = topLevelDestinations.any { it.route == currentDestination }
     // Medium and up (tablets, an unfolded foldable): a side rail instead of the bottom bar.
-    val isWide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    val isWide = widthDp >= WIDE_SCREEN_DP
+    // Wide enough for the notes list and an open note side by side.
+    val twoPane = widthDp >= TWO_PANE_DP
+    // Entry lambdas outlive the composition that made them, so they read this through the State.
+    val twoPaneNow by rememberUpdatedState(twoPane)
     val showBottomBar = isTopLevel && !isWide
     val showRail = isTopLevel && isWide
     val layoutDirection = LocalLayoutDirection.current
@@ -167,6 +182,8 @@ fun AppNavigation(
     var fabMenuOpen by remember { mutableStateOf(false) }
     var viewMode by remember { mutableStateOf(NotesViewMode.List) }
     var editorState by remember { mutableStateOf(NoteEditorUiState(noteId = 0L, isNew = true)) }
+    // Two-pane only: whether the right pane shows editorState. Otherwise the editor is a back stack entry.
+    var paneOpen by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var searchFolderId by remember { mutableStateOf<Long?>(null) }
     var showFolderSort by remember { mutableStateOf(false) }
@@ -248,8 +265,27 @@ fun AppNavigation(
         )
     }
 
+    /** In two-pane the note opens in the right pane; anywhere else it is a full-screen entry. */
+    fun showEditor(id: Long, isNew: Boolean) {
+        if (twoPaneNow && backStack.lastOrNull() == AppDestination.Notes) {
+            paneOpen = true
+        } else {
+            backStack.add(AppDestination.NoteEditor(id, isNew = isNew))
+        }
+    }
+
+    /** Switching notes in the pane: store what was typed, and drop the old note if it is blank. */
+    fun leavePaneNote() {
+        if (!paneOpen) return
+        viewModel.flushDraft()
+        viewModel.discardIfBlank(editorState.noteId)
+    }
+
     fun openNote(id: Long) {
+        // Already open in the pane: the stored copy may be a moment behind what was typed.
+        if (twoPaneNow && paneOpen && editorState.noteId == id) return
         val n = allNotes().firstOrNull { it.id == id } ?: return
+        leavePaneNote()
         editorState = NoteEditorUiState(
             noteId = n.id,
             title = n.title,
@@ -258,10 +294,11 @@ fun AppNavigation(
             pinned = n.pinned,
             folderId = n.folderId,
         )
-        backStack.add(AppDestination.NoteEditor(n.id))
+        showEditor(n.id, isNew = false)
     }
 
     fun startNewNote(forceChecklist: Boolean = false, folderId: Long? = null) {
+        leavePaneNote()
         val id = IdGenerator.newId()
         val start = settings().newNoteStart
         val checklist = forceChecklist || start == NewNoteStart.Checklist
@@ -273,7 +310,7 @@ fun AppNavigation(
             isNew = true,
             startOnBody = !checklist && start == NewNoteStart.Body,
         )
-        backStack.add(AppDestination.NoteEditor(id, isNew = true))
+        showEditor(id, isNew = true)
     }
 
     // Typing is saved after a short pause; make sure nothing is left waiting if the app goes away.
@@ -286,6 +323,30 @@ fun AppNavigation(
             viewModel.discardIfBlank(editorState.noteId)
         }
         backStack.removeAt(backStack.lastIndex)
+    }
+
+    fun closePane() {
+        // A note left empty is not worth keeping.
+        viewModel.discardIfBlank(editorState.noteId)
+        paneOpen = false
+    }
+
+    BackHandler(enabled = paneOpen && twoPane) { closePane() }
+
+    // Folding or unfolding with a note open: move it between the pane and a full-screen entry.
+    LaunchedEffect(twoPane) {
+        val top = backStack.lastOrNull()
+        if (twoPane) {
+            if (top is AppDestination.NoteEditor && backStack.getOrNull(backStack.lastIndex - 1) == AppDestination.Notes) {
+                backStack.removeAt(backStack.lastIndex)
+                paneOpen = true
+            }
+        } else if (paneOpen) {
+            paneOpen = false
+            if (top == AppDestination.Notes) {
+                backStack.add(AppDestination.NoteEditor(editorState.noteId, isNew = editorState.isNew))
+            }
+        }
     }
 
     fun share(text: String) {
@@ -372,6 +433,103 @@ fun AppNavigation(
     }
     val baseDensity = LocalDensity.current
     val textScale = settings().textSize / 17f
+
+    @Composable
+    fun NotesList() {
+        NotesScreen(
+            state = notesUi(),
+            onOpenNote = { note -> openNote(note.id) },
+            onNewNote = { startNewNote() },
+            onNewChecklist = { startNewNote(forceChecklist = true) },
+            onNewFolder = { name -> viewModel.createFolder(name) },
+            onOpenSearch = {
+                searchQuery = ""
+                searchFolderId = null
+                backStack.add(AppDestination.Search)
+            },
+            onFolderFilter = { selectedFolder = it },
+            onViewModeChange = { viewMode = it },
+            onSortSave = { sort, order -> viewModel.setSort(sort, order) },
+            onOpenDeleted = { backStack.add(AppDestination.RecentlyDeleted) },
+            onTogglePin = { ids, pin -> viewModel.setPinned(ids, pin) },
+            onMoveNotes = { ids, folderId -> viewModel.moveNotes(ids, folderId) },
+            onCreateFolderAndMove = { ids, name ->
+                viewModel.createFolderAndMove(ids, name)
+            },
+            onShareNotes = { ids ->
+                share(shareTextOf(allNotes().filter { it.id in ids }))
+            },
+            onDeleteNotes = { ids ->
+                viewModel.trash(ids)
+                if (editorState.noteId in ids) paneOpen = false
+            },
+            onUndoDelete = { ids -> viewModel.restore(ids) },
+            onSelectionModeChange = { _ -> },
+            onFabOpenChange = { fabMenuOpen = it },
+        )
+    }
+
+    @Composable
+    fun EditorScreen(inPane: Boolean) {
+        NoteEditorScreen(
+            state = editorState.copy(folders = folders()),
+            onBack = { if (inPane) closePane() else popBack() },
+            onTitleChange = { commitEditor(editorState.copy(title = it)) },
+            onBlocksChange = { commitEditor(editorState.copy(blocks = it)) },
+            onTogglePin = {
+                commitEditor(editorState.copy(pinned = !editorState.pinned))
+            },
+            onMoveToFolder = { folderId ->
+                commitEditor(editorState.copy(folderId = folderId))
+            },
+            onCreateFolderAndMove = { name ->
+                viewModel.createFolder(name) { id ->
+                    commitEditor(editorState.copy(folderId = id))
+                }
+            },
+            onDelete = {
+                viewModel.trash(listOf(editorState.noteId))
+                if (inPane) paneOpen = false else popBack()
+            },
+            onAttach = { kind ->
+                when (kind) {
+                    AttachKind.Photos -> photoPicker.launch("image/*")
+                    AttachKind.Files -> filePicker.launch(arrayOf("*/*"))
+                    AttachKind.Camera,
+                    AttachKind.ScanDocument -> cameraCapture.launch(null)
+
+                    AttachKind.VoiceMemo -> runCatching {
+                        voiceRecorder.launch(
+                            Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION),
+                        )
+                    }
+                }
+            },
+        )
+    }
+
+    /** The Notes tab: the list alone, or with a pane for the open note when the window is wide. */
+    @Composable
+    fun NotesWithDetail() {
+        val colors = MaterialTheme.colorScheme
+        Row(Modifier.fillMaxSize()) {
+            Box(
+                if (twoPaneNow) Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()
+                else Modifier.weight(1f).fillMaxHeight(),
+            ) { NotesList() }
+            if (twoPaneNow) {
+                Box(Modifier.width(1.dp).fillMaxHeight().background(colors.outlineVariant.copy(alpha = 0.5f)))
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    if (paneOpen) {
+                        // A new key starts a fresh editor (scroll, focus, sheets) for every note.
+                        key(editorState.noteId) { EditorScreen(inPane = true) }
+                    } else {
+                        NoNoteSelected()
+                    }
+                }
+            }
+        }
+    }
 
     CompositionLocalProvider(
         LocalDensity provides Density(baseDensity.density, fontScale = textScale),
@@ -483,34 +641,7 @@ fun AppNavigation(
                         entryProvider = { key ->
                             when (key) {
                                 AppDestination.Notes -> NavEntry(key) {
-                                    NotesScreen(
-                                        state = notesUi(),
-                                        onOpenNote = { note -> openNote(note.id) },
-                                        onNewNote = { startNewNote() },
-                                        onNewChecklist = { startNewNote(forceChecklist = true) },
-                                        onNewFolder = { name -> viewModel.createFolder(name) },
-                                        onOpenSearch = {
-                                            searchQuery = ""
-                                            searchFolderId = null
-                                            backStack.add(AppDestination.Search)
-                                        },
-                                        onFolderFilter = { selectedFolder = it },
-                                        onViewModeChange = { viewMode = it },
-                                        onSortSave = { sort, order -> viewModel.setSort(sort, order) },
-                                        onOpenDeleted = { backStack.add(AppDestination.RecentlyDeleted) },
-                                        onTogglePin = { ids, pin -> viewModel.setPinned(ids, pin) },
-                                        onMoveNotes = { ids, folderId -> viewModel.moveNotes(ids, folderId) },
-                                        onCreateFolderAndMove = { ids, name ->
-                                            viewModel.createFolderAndMove(ids, name)
-                                        },
-                                        onShareNotes = { ids ->
-                                            share(shareTextOf(allNotes().filter { it.id in ids }))
-                                        },
-                                        onDeleteNotes = { ids -> viewModel.trash(ids) },
-                                        onUndoDelete = { ids -> viewModel.restore(ids) },
-                                        onSelectionModeChange = { _ -> },
-                                        onFabOpenChange = { fabMenuOpen = it },
-                                    )
+                                    NotesWithDetail()
 
                                 }
 
@@ -547,41 +678,7 @@ fun AppNavigation(
                                 }
 
                                 is AppDestination.NoteEditor -> NavEntry(key) {
-                                    NoteEditorScreen(
-                                        state = editorState.copy(folders = folders()),
-                                        onBack = { popBack() },
-                                        onTitleChange = { commitEditor(editorState.copy(title = it)) },
-                                        onBlocksChange = { commitEditor(editorState.copy(blocks = it)) },
-                                        onTogglePin = {
-                                            commitEditor(editorState.copy(pinned = !editorState.pinned))
-                                        },
-                                        onMoveToFolder = { folderId ->
-                                            commitEditor(editorState.copy(folderId = folderId))
-                                        },
-                                        onCreateFolderAndMove = { name ->
-                                            viewModel.createFolder(name) { id ->
-                                                commitEditor(editorState.copy(folderId = id))
-                                            }
-                                        },
-                                        onDelete = {
-                                            viewModel.trash(listOf(editorState.noteId))
-                                            popBack()
-                                        },
-                                        onAttach = { kind ->
-                                            when (kind) {
-                                                AttachKind.Photos -> photoPicker.launch("image/*")
-                                                AttachKind.Files -> filePicker.launch(arrayOf("*/*"))
-                                                AttachKind.Camera,
-                                                AttachKind.ScanDocument -> cameraCapture.launch(null)
-
-                                                AttachKind.VoiceMemo -> runCatching {
-                                                    voiceRecorder.launch(
-                                                        Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION),
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    )
+                                    EditorScreen(inPane = false)
 
                                 }
 
@@ -756,6 +853,35 @@ fun AppNavigation(
             overlay()
             }
         }
+    }
+}
+
+/** Windows at least this wide (dp) show the notes list and the open note side by side. */
+private const val TWO_PANE_DP = 720
+
+private val LIST_PANE_WIDTH = 320.dp
+
+/** The right pane while no note is open. */
+@Composable
+private fun NoNoteSelected() {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_note),
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Select a note",
+            style = screenType(16f, FontWeight.Medium, 24f, 0.15f),
+            color = colors.onSurfaceVariant,
+        )
     }
 }
 
