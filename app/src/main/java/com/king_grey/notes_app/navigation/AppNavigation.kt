@@ -524,12 +524,13 @@ fun AppNavigation(
         val showDetail = twoPaneNow && paneOpen
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val totalWidth = maxWidth
+            val listPaneWidth = LIST_PANE_WIDTH.coerceAtMost(totalWidth * 0.45f)
             val listWidth by animateDpAsState(
-                targetValue = if (showDetail) LIST_PANE_WIDTH.coerceAtMost(totalWidth * 0.45f) else totalWidth,
+                targetValue = if (showDetail) listPaneWidth else totalWidth,
                 animationSpec = FlowMotion.slowInSlowOut(),
                 label = "notes-list-pane-width",
             )
-            Row(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
                 Box(
                     Modifier
                         .width(listWidth)
@@ -546,8 +547,8 @@ fun AppNavigation(
                         targetOffsetX = { it },
                     ) + fadeOut(animationSpec = FlowMotion.slowInSlowOut()),
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxSize()
+                        .padding(start = listPaneWidth),
                 ) {
                     Row(Modifier.fillMaxSize()) {
                         Box(
