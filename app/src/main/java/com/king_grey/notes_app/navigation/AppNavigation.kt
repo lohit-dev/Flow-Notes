@@ -25,15 +25,10 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -508,24 +503,22 @@ fun AppNavigation(
         )
     }
 
-    /** The Notes tab: the list alone, or with a pane for the open note when the window is wide. */
+    /** The Notes tab: the list, with the open note beside it when the window is big enough. */
     @Composable
     fun NotesWithDetail() {
         val colors = MaterialTheme.colorScheme
+        // Nothing open: the list has the whole width. A note opens: the list steps aside for it.
+        val showDetail = twoPaneNow && paneOpen
         Row(Modifier.fillMaxSize()) {
             Box(
-                if (twoPaneNow) Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()
+                if (showDetail) Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()
                 else Modifier.weight(1f).fillMaxHeight(),
             ) { NotesList() }
-            if (twoPaneNow) {
+            if (showDetail) {
                 Box(Modifier.width(1.dp).fillMaxHeight().background(colors.outlineVariant.copy(alpha = 0.5f)))
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    if (paneOpen) {
-                        // A new key starts a fresh editor (scroll, focus, sheets) for every note.
-                        key(editorState.noteId) { EditorScreen(inPane = true) }
-                    } else {
-                        NoNoteSelected()
-                    }
+                    // A new key starts a fresh editor (scroll, focus, sheets) for every note.
+                    key(editorState.noteId) { EditorScreen(inPane = true) }
                 }
             }
         }
@@ -856,34 +849,14 @@ fun AppNavigation(
     }
 }
 
-/** Windows at least this wide (dp) show the notes list and the open note side by side. */
-private const val TWO_PANE_DP = 720
+/**
+ * Windows at least this wide (dp) show the notes list and the open note side by side, next to the
+ * rail: three panes. 840 is where Material starts "expanded"; a foldable's inner screen below that
+ * keeps the rail and one pane.
+ */
+private const val TWO_PANE_DP = 840
 
 private val LIST_PANE_WIDTH = 320.dp
-
-/** The right pane while no note is open. */
-@Composable
-private fun NoNoteSelected() {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_note),
-            contentDescription = null,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Select a note",
-            style = screenType(16f, FontWeight.Medium, 24f, 0.15f),
-            color = colors.onSurfaceVariant,
-        )
-    }
-}
 
 /** Windows at least this wide (dp) get the side rail. 600 is where Material starts "medium". */
 private const val WIDE_SCREEN_DP = 600
